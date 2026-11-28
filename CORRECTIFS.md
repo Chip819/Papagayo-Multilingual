@@ -456,6 +456,8 @@ Compilé et testé avec Qt 5.15 et Qt 6 (Linux), et vérifié avec un compilateu
     - Numéro de version **2.1** dans « À propos » et dans les propriétés du fichier .exe ; il se règle
       au début de `Papagayo.pro`.
     - Voir `INSTALLATION_WINDOWS.md`, section 5.
+    - Inno Setup est trouvé dans son dossier par défaut, version 6 ou 7, installé pour l'utilisateur
+      (`AppData\Local\Programs`) ou pour tous (`Program Files`).
 
 ## Auteur de la version 2.1 (étape 39)
 

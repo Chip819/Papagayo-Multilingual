@@ -54,8 +54,9 @@ Tout est automatique : il suffit de compiler en **Release**.
      libsndfile, les exemples, la licence et un `LISEZMOI.txt`). Ce dossier se copie tel quel sur
      n'importe quel PC Windows 10/11 64 bits, sans rien installer.
    - `Version-finale\Papagayo-2.1-portable.zip` : le même dossier, compressé, prêt à partager.
-   - `Version-finale\Papagayo-2.1-installation.exe` : l'installeur, **seulement si Inno Setup 6 est installé**
-     (gratuit : https://jrsoftware.org/isdl.php, garder le dossier proposé). L'installeur crée le raccourci
+   - `Version-finale\Papagayo-2.1-installation.exe` : l'installeur, **seulement si Inno Setup est installé**
+     (version 6 ou 7, gratuit : https://jrsoftware.org/isdl.php, garder le dossier proposé, par exemple
+     `C:\Users\<vous>\AppData\Local\Programs\Inno Setup 6`). L'installeur crée le raccourci
      du menu Démarrer, propose une icône sur le bureau, fait ouvrir les fichiers `.pgo` par Papagayo
      (double-clic) et s'enlève par *Paramètres → Applications*. Il ne demande pas de droits administrateur.
 

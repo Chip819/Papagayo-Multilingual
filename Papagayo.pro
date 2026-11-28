@@ -68,14 +68,15 @@ QMAKE_POST_LINK += $$QMAKE_COPY $$shell_quote($$shell_path($$SNDFILE_DIR/bin/lib
 #   Version-finale\Papagayo   (in the project folder)
 # receives everything Papagayo needs on a PC without Qt: Papagayo.exe, libsndfile,
 # the Qt and MinGW DLLs (windeployqt), the examples, the license and a read-me.
-# It is also zipped (Papagayo-<version>-portable.zip), and if Inno Setup 6 is
+# It is also zipped (Papagayo-<version>-portable.zip), and if Inno Setup (6 or 7) is
 # installed, the installer Papagayo-<version>-installation.exe is made too.
 CONFIG(release, debug|release) {
 	PG_VERSION = $$PAPAGAYO_VERSION
 	FINAL_ROOT = $$shell_path($$PWD/Version-finale)
 	FINAL_DIR = $$shell_path($$PWD/Version-finale/Papagayo)
 	WINDEPLOYQT = $$shell_path($$[QT_INSTALL_BINS]/windeployqt.exe)
-	ISCC = C:\Program Files (x86)\Inno Setup 6\ISCC.exe
+	# Inno Setup 6 or 7, installed for the user (AppData, the default) or for everyone (Program Files)
+	PG_ISS = $$shell_path($$PWD/win/papagayo_installeur.iss)
 	NL = $$escape_expand(\n\t)
 	QMAKE_POST_LINK += $$NL @echo === Papagayo: final version in $$FINAL_DIR ===
 	QMAKE_POST_LINK += $$NL if exist \"$$FINAL_DIR\" rmdir /s /q \"$$FINAL_DIR\"
@@ -88,7 +89,7 @@ CONFIG(release, debug|release) {
 	QMAKE_POST_LINK += $$NL copy /y \"$$shell_path($$PWD/win/LISEZMOI.txt)\" \"$$FINAL_DIR\" >nul
 	QMAKE_POST_LINK += $$NL if exist \"$$FINAL_ROOT\Papagayo-$$PG_VERSION-portable.zip\" del /q \"$$FINAL_ROOT\Papagayo-$$PG_VERSION-portable.zip\"
 	QMAKE_POST_LINK += $$NL cd /d \"$$FINAL_ROOT\" && tar -a -c -f \"Papagayo-$$PG_VERSION-portable.zip\" Papagayo
-	QMAKE_POST_LINK += $$NL if exist \"$$ISCC\" \"$$ISCC\" /Q /DMyAppVersion=$$PG_VERSION \"$$shell_path($$PWD/win/papagayo_installeur.iss)\"
+	QMAKE_POST_LINK += $$NL if exist \"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe\" (\"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"C:\Program Files (x86)\Inno Setup 6\ISCC.exe\" (\"C:\Program Files (x86)\Inno Setup 6\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"%LOCALAPPDATA%\Programs\Inno Setup 7\ISCC.exe\" (\"%LOCALAPPDATA%\Programs\Inno Setup 7\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"C:\Program Files\Inno Setup 7\ISCC.exe\" (\"C:\Program Files\Inno Setup 7\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"C:\Program Files (x86)\Inno Setup 7\ISCC.exe\" (\"C:\Program Files (x86)\Inno Setup 7\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else echo Inno Setup not found: no installer, portable zip only
 	QMAKE_POST_LINK += $$NL @echo === Papagayo: final version ready ===
 }
 
