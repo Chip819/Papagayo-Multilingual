@@ -1,0 +1,196 @@
+<html><head><meta charset="utf-8"><title>Tutorial do Papagayo</title><style>
+body { font-family: 'Segoe UI', sans-serif; font-size: 10.5pt; color: #222; }
+h1 { color: #2a4f86; font-size: 20pt; }
+h2 { color: #2a4f86; font-size: 15pt; margin-top: 26px; border-bottom: 1px solid #4a78b5; }
+h3 { color: #2a4f86; font-size: 11.5pt; margin-top: 14px; }
+p.caption { color: #555; font-style: italic; font-size: 9.5pt; margin-top: 2px; }
+td.key { background: #eef2f8; padding: 3px 8px; font-weight: bold; white-space: nowrap; }
+td.what { padding: 3px 8px; }
+p.tip { background: #fff4e5; border-left: 4px solid #f3851e; padding: 6px; }
+</style></head><body>
+<h1>Tutorial do Papagayo</h1>
+<p>O Papagayo sincroniza os lábios de um personagem com uma voz gravada: você fornece um som e o texto falado, e ele divide o texto em <i>bocas</i> (fonemas) e as coloca na linha do tempo. Depois você ajusta a sincronia com o mouse e exporta o resultado para o seu programa de animação ou para o xLights. Este tutorial apresenta todas as funções, na ordem em que são usadas.</p>
+<ul>
+<li><a href="#janela">1. A janela do Papagayo</a></li>
+<li><a href="#abrir">2. Abrir um som ou um projeto</a></li>
+<li><a href="#texto">3. O texto e a decomposição</a></li>
+<li><a href="#sincronia">4. Ajustar a sincronia</a></li>
+<li><a href="#palavra">5. Corrigir uma palavra</a></li>
+<li><a href="#dicionario">6. O dicionário pessoal</a></li>
+<li><a href="#ouvir">7. Ouvir</a></li>
+<li><a href="#selecao">8. A seleção In / Out</a></li>
+<li><a href="#zoom">9. Zoom e navegação</a></li>
+<li><a href="#vozes">10. Várias vozes</a></li>
+<li><a href="#exportar">11. Quadros por segundo e exportação</a></li>
+<li><a href="#desfazer">12. Desfazer, salvar, idioma e atalhos</a></li>
+</ul>
+<h2 id="janela">1. A janela do Papagayo</h2>
+<p align="center"><img src="main_numbered.png"></p><p class="caption" align="center">A janela principal com um projeto aberto</p>
+<ol>
+<li><b>Os menus</b>: <b>Arquivo</b>, <b>Editar</b>, <b>Exibir</b>, <b>Reprodução</b>, <b>Ajuda</b>.</li>
+<li><b>A barra de ferramentas</b>: arquivo, reprodução, zoom e seleção (veja o capítulo 7).</li>
+<li><b>A linha do tempo</b>: a onda do som, a régua em quadros, as <span style="color:#5a9a2a">frases em verde</span>,
+as <span style="color:#c77a20">palavras em laranja</span> e as <span style="color:#b0507a">bocas em rosa</span>.</li>
+<li><b>A boca</b> do quadro onde está o cursor.</li>
+<li><b>O conjunto de bocas</b> usado na pré-visualização.</li>
+<li><b>O nome da voz</b>.</li>
+<li><b>A visão geral da música inteira</b>, com o cursor vermelho e a seleção.</li>
+<li><b>O texto falado</b> da voz.</li>
+<li><b>O idioma de decomposição</b> da voz e o botão <b>Decompor</b>.</li>
+<li><b>A exportação</b>: o formato e o botão <b>Exportar...</b>.</li>
+<li><b>A lista de vozes</b> do projeto.</li>
+<li><b>Os quadros por segundo</b> (FPS) do projeto.</li>
+</ol>
+
+<h2 id="abrir">2. Abrir um som ou um projeto</h2>
+<p>Use <b>Arquivo</b> → <b>Abrir</b> (Ctrl+O), ou simplesmente arraste um arquivo para a janela. O Papagayo lê sons <b>WAV</b>,
+<b>AIFF</b> e <b>MP3</b>, e os seus próprios projetos <b>.pgo</b>.</p>
+<p>Ao abrir uma <b>música</b> (e não um projeto .pgo), o Papagayo pergunta primeiro os <b>quadros por segundo</b> do novo projeto, com as opções habituais: 20 ou 40 para xLights (intervalo de 50 ms ou 25 ms), 24 para cinema, 25 ou 30 para vídeo… A última escolha é proposta. Depois ele oferece <b>salvar o projeto</b> na hora, ao lado da música e com o mesmo nome. <b>Cancelar</b> na primeira pergunta não abre nada.</p>
+<p align="center"><img src="new_fps.png"></p><p class="caption" align="center">A pergunta dos quadros por segundo de um novo projeto</p>
+<p align="center"><img src="menu_file.png"></p><p class="caption" align="center">O menu Arquivo e os projetos recentes</p>
+<ul>
+<li><b>Abrir recente</b>: os 10 últimos projetos. Um projeto não encontrado aparece em cinza; <b>Limpar a lista</b> esvazia a lista.</li>
+<li><b>Abrir a pasta do projeto</b>: abre a pasta do projeto no Explorador, com o arquivo .pgo selecionado.
+O mesmo botão fica à direita de <b>Salvar</b> na barra de ferramentas.</li>
+<li><b>Fechar</b> (Ctrl+W): fecha o projeto (o Papagayo oferece salvar as alterações).</li>
+</ul>
+<h3>Um som movido ou renomeado</h3>
+<p>Se o som de um projeto não está mais no lugar, o Papagayo o procura ao lado do projeto, nas subpastas e na pasta
+acima. Se o encontra, sugere usá-lo; senão, <b>Localizar...</b> permite escolhê-lo.
+Depois salve o projeto para manter o novo local.</p>
+<p align="center"><img src="relink.png"></p><p class="caption" align="center">O som foi encontrado em outro lugar</p>
+<p class="tip">Cada música abre de novo com o mesmo zoom e no mesmo ponto em que foi fechada da última vez.
+Na primeira vez, a onda inteira é exibida.</p>
+
+<h2 id="texto">3. O texto e a decomposição</h2>
+<p>Digite o que a voz diz em <b>Texto falado</b>. <b>Cada linha vira uma frase</b> (em verde). O Papagayo divide na hora
+cada palavra em bocas, no idioma escolhido abaixo do texto.</p>
+<p align="center"><img src="bottom_row.png"></p><p class="caption" align="center">O idioma de decomposição, o botão Decompor e a exportação</p>
+<p align="center"><img src="voice_languages.png"></p><p class="caption" align="center">Os idiomas de decomposição</p>
+<ul>
+<li><b>English</b>: com um dicionário de pronúncia de mais de 100.000 palavras.</li>
+<li><b>Français</b>: com regras de leitura, incluindo as <b>liaisons</b> (“les‿amis” acrescenta um z a “les”).</li>
+<li><b>Español</b> e <b>Italiano</b>: com regras de leitura (esses idiomas são lidos como são escritos).</li>
+</ul>
+<p>Alterar o texto não move o que já está sincronizado: só as frases alteradas são refeitas.
+O botão <b>Decompor</b> recalcula a voz inteira (a sincronia ajustada à mão se perde).</p>
+<p align="center"><img src="waveform.png"></p><p class="caption" align="center">Frases, palavras e bocas na linha do tempo</p>
+
+<h2 id="sincronia">4. Ajustar a sincronia</h2>
+<p>Arraste frases, palavras e bocas com o mouse para colocá-las exatamente sobre o som.
+Ao passar o mouse sobre uma frase ou palavra, <b>a parte que um clique pegaria fica mais escura</b>:</p>
+<p align="center"><img src="hover_start.png"></p><p class="caption" align="center">O início: estica</p>
+<p align="center"><img src="hover_middle.png"></p><p class="caption" align="center">O meio: move tudo</p>
+<p align="center"><img src="hover_end.png"></p><p class="caption" align="center">O fim: estica</p>
+<ul>
+<li>Mover uma <b>frase</b> move também as suas palavras e bocas; esticar uma frase as redistribui.</li>
+<li>Mover uma <b>palavra</b> move as suas bocas; uma <b>boca</b> se move sozinha.</li>
+<li>Perto da borda da janela, a onda rola sozinha enquanto você arrasta.</li>
+<li><b>Clique duplo</b> numa frase, palavra ou boca: o Papagayo a reproduz e depois volta o cursor para o início dela.</li>
+</ul>
+<p>Depois de mover uma frase, o Papagayo pergunta se você concorda; <b>Não</b> volta tudo como estava.
+Esta pergunta pode ser desativada (caixa embaixo) e reativada em <b>Editar</b> → <b>Perguntar antes de mover uma frase</b>.</p>
+<p align="center"><img src="question_phrase.png"></p><p class="caption" align="center">A pergunta depois de mover uma frase</p>
+
+<h2 id="palavra">5. Corrigir uma palavra</h2>
+<p>Clique com o <b>botão direito numa palavra</b> (em laranja) na linha do tempo:</p>
+<p align="center"><img src="word_dialog.png"></p><p class="caption" align="center">A janela da palavra</p>
+<ul>
+<li>Corrija a grafia em <b>Palavra</b>: as bocas são recalculadas enquanto você digita. A palavra também muda na frase
+verde e no texto falado, <b>sem mover nada</b>.</li>
+<li>Ajuste as bocas com os botões (AI, O, E, U, L, WQ, MBP, FV, etc, rest) ou no campo. Um botão coloca sua boca na posição do cursor (ou no lugar da boca selecionada).</li>
+<li>Marque <b>Lembrar…</b> para guardar esta pronúncia no seu dicionário pessoal: ela será usada para esta palavra
+em todos os seus projetos.</li>
+</ul>
+
+<h2 id="dicionario">6. O dicionário pessoal</h2>
+<p><b>Editar</b> → <b>Dicionário pessoal...</b> mostra as suas próprias pronúncias. Elas têm prioridade sobre a decomposição
+automática, em todos os projetos, para o idioma indicado.</p>
+<p align="center"><img src="dictionary.png"></p><p class="caption" align="center">O dicionário pessoal</p>
+<p>Adicione, altere ou remova palavras e clique em OK. A caixa embaixo aplica as alterações ao projeto aberto na hora.</p>
+<p>Os <b>mesmos botões de bocas</b> da janela da palavra ficam sob a lista: um clique coloca a boca na casa <b>Bocas</b> da palavra escolhida, na posição do cursor. Ao digitar uma palavra nova, suas bocas são propostas, prontas para ajustar.</p>
+
+<h2 id="ouvir">7. Ouvir</h2>
+<p align="center"><img src="toolbar_groups.png"></p><p class="caption" align="center">A barra de ferramentas</p>
+<p><b>A</b>: abrir, salvar, abrir a pasta do projeto. <b>B</b>: a reprodução. <b>C</b>: o zoom.
+<b>D</b>: a seleção (capítulo 8).</p>
+<table>
+<tr><td class="key"><b>Ir para o início</b></td><td class="what">O cursor no início (tecla Home).</td></tr>
+<tr><td class="key"><b>Reproduzir</b></td><td class="what">Reproduz do ponto In (ou do início) até o ponto Out (ou o fim).</td></tr>
+<tr><td class="key"><b>Pausar</b></td><td class="what">Pausa; o botão fica pressionado. Outro clique retoma do mesmo ponto.</td></tr>
+<tr><td class="key"><b>Parar</b></td><td class="what">Para a reprodução.</td></tr>
+<tr><td class="key"><b>Ir para o fim</b></td><td class="what">O cursor no fim (tecla End).</td></tr>
+<tr><td class="key"><b>Repetir a seleção</b></td><td class="what">Repete a seleção sem parar (tecla L); o ícone fica verde.</td></tr>
+<tr><td class="key">1× ▾</td><td class="what">A velocidade: 1, ¾, ½ ou ¼ (o som desacelerado mantém o tom).</td></tr>
+</table>
+<p><b>Um clique na onda</b> (fora das frases, palavras e bocas) coloca o cursor ali, e <b>Reproduzir</b> começa dali. <b>Clique e arraste</b> para ouvir o som sob o mouse; ao soltar, o cursor volta ao lugar do clique.</p>
+<p>A <b>barra de espaço</b> funciona como <b>Pausar</b>: pausa, e ao apertar de novo recomeça onde o cursor parou (ou do lugar clicado; depois de <b>Parar</b>, do ponto In).
+Os mesmos comandos estão no menu <b>Reprodução</b>.</p>
+<p align="center"><img src="menu_playback.png"></p><p class="caption" align="center">O menu Reprodução e os atalhos</p>
+
+<h2 id="selecao">8. A seleção In / Out</h2>
+<p>A <b>régua</b> no alto da linha do tempo serve para escolher a parte em que você trabalha:</p>
+<ul>
+<li><b>Arraste</b> na régua para selecionar (em azul); um <b>clique</b> define o ponto In,
+<b>Shift+clique</b> o ponto Out.</li>
+<li>Arraste as pequenas bandeiras azuis para ajustar In e Out.</li>
+<li>A reprodução fica então na seleção (e se repete se a repetição estiver ligada).</li>
+</ul>
+<p align="center"><img src="ruler_selection.png"></p><p class="caption" align="center">Uma seleção na régua</p>
+<p><b>Botão direito na régua</b>: definir ou remover os pontos, limpar a seleção.</p>
+<p align="center"><img src="menu_ruler.png"></p><p class="caption" align="center">O menu da régua</p>
+<p>Os botões <b>D</b> da barra: <b>Ir para o ponto In</b> (Shift+I), <b>Zoom na seleção</b> (Z) e
+<b>Ir para o ponto Out</b> (Shift+O). Um <b>clique direito em <b>Zoom na seleção</b></b> também oferece limpar a seleção.
+Todas essas ações podem ser desfeitas com Ctrl+Z.</p>
+<p align="center"><img src="menu_zoomsel.png"></p><p class="caption" align="center">Clique direito no botão de zoom na seleção</p>
+
+<h2 id="zoom">9. Zoom e navegação</h2>
+<ul>
+<li>Os botões <b>C</b>: <b>Ampliar</b>, <b>Reduzir</b>, <b>Zoom normal</b> e <b>Onda inteira</b> (a música inteira na janela).</li>
+<li><b>Ctrl + roda do mouse</b> sobre a onda: zoom em volta do mouse.</li>
+<li><b>Zoom na seleção</b> (Z): a seleção preenche a janela.</li>
+</ul>
+<p><b>A visão geral da música inteira</b>, à direita do nome da voz, mostra a onda inteira com uma escala em segundos,
+o cursor vermelho, a seleção e uma moldura azul: a parte visível na janela grande.
+<b>Arraste esta moldura</b> para se mover pela música.</p>
+<p align="center"><img src="overview.png"></p><p class="caption" align="center">A visão geral e a moldura da parte visível</p>
+
+<h2 id="vozes">10. Várias vozes</h2>
+<p>Um projeto pode ter várias vozes (por exemplo, um diálogo entre dois personagens).
+Cada voz tem o seu nome, o seu texto, o seu idioma de decomposição e a sua própria sincronia.</p>
+<p align="center"><img src="voices.png"></p><p class="caption" align="center">A lista de vozes</p>
+<p><b>Nova</b> acrescenta uma voz, <b>Excluir</b> remove a selecionada. Clique numa voz para exibi-la.</p>
+
+<h2 id="exportar">11. Quadros por segundo e exportação</h2>
+<p>O campo <b>FPS</b> (no alto, à direita) indica o número de quadros por segundo. Ao alterá-lo, o Papagayo oferece
+<b>converter a sincronia</b> (tudo fica no mesmo momento do som, recomendado) ou manter os números de quadro.</p>
+<p align="center"><img src="fps_question.png"></p><p class="caption" align="center">Alterar os quadros por segundo</p>
+<p>Para exportar, escolha o formato abaixo do texto e depois <b>Exportar...</b>. O <b>xLights</b> lê o arquivo .pgo diretamente.</p>
+<p class="tip">Para o xLights: escolha <b>20 FPS</b> para uma sequência de 50 ms, ou <b>40 FPS</b> para uma sequência de 25 ms.
+Assim as bocas caem exatamente nas células da sequência.</p>
+
+<h2 id="desfazer">12. Desfazer, salvar, idioma e atalhos</h2>
+<p>Tudo pode ser desfeito com <b>Editar</b> → <b>Desfazer</b> (Ctrl+Z) e refeito com Ctrl+Y: texto, sincronia, palavras,
+pontos In/Out, quadros por segundo. O menu indica o que será desfeito.</p>
+<p align="center"><img src="menu_edit.png"></p><p class="caption" align="center">O menu Editar</p>
+<p><b>Salvar</b> (Ctrl+S) salva o projeto; um asterisco * no título da janela indica alterações não salvas.</p>
+<p><b>Arquivo</b> → <b>Salvamento automático (a cada 5 minutos)</b> (ativado por padrão): a cada 5 minutos, um projeto com alterações não salvas é salvo sozinho; uma breve mensagem na barra de status, na parte de baixo da janela, avisa. Um projeto novo que nunca foi salvo não é tocado: salve-o uma primeira vez com <b>Salvar</b>.</p>
+<h3>O idioma da interface</h3>
+<p><b>Exibir</b> → <b>Idioma da interface</b>: automático (o idioma do Windows) ou um dos 8 idiomas.
+A mudança é imediata. Ao passar o mouse sobre um idioma, o nome dele aparece no idioma atual.
+Este tutorial acompanha o idioma da interface.</p>
+<p align="center"><img src="menu_view.png"></p><p class="caption" align="center">O idioma da interface</p>
+<h3>Atalhos de teclado</h3>
+<table>
+<tr><td class="key">Espaço</td><td class="what">Reproduzir / pausar</td></tr>
+<tr><td class="key">Home / End</td><td class="what">Ir para o início / o fim</td></tr>
+<tr><td class="key">L</td><td class="what">Repetição</td></tr>
+<tr><td class="key">Z</td><td class="what">Zoom na seleção</td></tr>
+<tr><td class="key">Shift+I / Shift+O</td><td class="what">Ir para o ponto In / Out</td></tr>
+<tr><td class="key">Ctrl + roda</td><td class="what">Zoom em volta do mouse</td></tr>
+<tr><td class="key">Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Abrir / Salvar / Fechar</td></tr>
+<tr><td class="key">Ctrl+Z / Ctrl+Y</td><td class="what">Desfazer / Refazer</td></tr>
+<tr><td class="key">F1</td><td class="what">Este tutorial</td></tr>
+</table>
+
+</body></html>

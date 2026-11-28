@@ -1,0 +1,31 @@
+﻿Papagayo 2.1 - synchronisation labiale (lip-sync)
+==================================================
+
+FRANCAIS
+--------
+Lancer : double-cliquez sur Papagayo.exe. Rien a installer : ce dossier contient tout
+ce qu'il faut. Vous pouvez le copier ou vous voulez (cle USB, autre PC Windows 10/11
+64 bits). Gardez tous les fichiers ensemble.
+
+Aide : menu Aide > Tutoriel (touche F1), en 8 langues.
+Exemples : le dossier "Exemples" contient des projets a ouvrir (lame.pgo, scared.pgo...).
+
+Vos reglages et votre dictionnaire personnel sont gardes dans votre profil Windows
+(%APPDATA%\Lost Marble\Papagayo), pas dans ce dossier.
+
+Licence : GNU GPL version 3 (voir LICENSE.txt).
+
+
+ENGLISH
+-------
+Start: double-click Papagayo.exe. Nothing to install: this folder holds everything it
+needs. You can copy it anywhere (USB stick, another Windows 10/11 64-bit PC). Keep all
+the files together.
+
+Help: Help menu > Tutorial (F1 key), in 8 languages.
+Examples: the "Exemples" folder has projects to open (lame.pgo, scared.pgo...).
+
+Your settings and personal dictionary are kept in your Windows profile
+(%APPDATA%\Lost Marble\Papagayo), not in this folder.
+
+License: GNU GPL version 3 (see LICENSE.txt).

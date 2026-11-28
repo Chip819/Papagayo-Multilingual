@@ -1,0 +1,196 @@
+<html><head><meta charset="utf-8"><title>Papagayo-Anleitung</title><style>
+body { font-family: 'Segoe UI', sans-serif; font-size: 10.5pt; color: #222; }
+h1 { color: #2a4f86; font-size: 20pt; }
+h2 { color: #2a4f86; font-size: 15pt; margin-top: 26px; border-bottom: 1px solid #4a78b5; }
+h3 { color: #2a4f86; font-size: 11.5pt; margin-top: 14px; }
+p.caption { color: #555; font-style: italic; font-size: 9.5pt; margin-top: 2px; }
+td.key { background: #eef2f8; padding: 3px 8px; font-weight: bold; white-space: nowrap; }
+td.what { padding: 3px 8px; }
+p.tip { background: #fff4e5; border-left: 4px solid #f3851e; padding: 6px; }
+</style></head><body>
+<h1>Papagayo-Anleitung</h1>
+<p>Papagayo synchronisiert die Lippen einer Figur mit einer aufgenommenen Stimme: Sie geben ihm einen Ton und den gesprochenen Text, es zerlegt den Text in <i>Münder</i> (Phoneme) und setzt sie auf die Zeitleiste. Danach passen Sie das Timing mit der Maus an und exportieren das Ergebnis in Ihr Animationsprogramm oder nach xLights. Diese Anleitung zeigt alle Funktionen in der Reihenfolge, in der man sie benutzt.</p>
+<ul>
+<li><a href="#fenster">1. Das Papagayo-Fenster</a></li>
+<li><a href="#oeffnen">2. Einen Ton oder ein Projekt öffnen</a></li>
+<li><a href="#text">3. Der Text und die Zerlegung</a></li>
+<li><a href="#timing">4. Das Timing anpassen</a></li>
+<li><a href="#wort">5. Ein Wort korrigieren</a></li>
+<li><a href="#woerterbuch">6. Das persönliche Wörterbuch</a></li>
+<li><a href="#hoeren">7. Anhören</a></li>
+<li><a href="#auswahl">8. Die In/Out-Auswahl</a></li>
+<li><a href="#zoom">9. Zoomen und bewegen</a></li>
+<li><a href="#stimmen">10. Mehrere Stimmen</a></li>
+<li><a href="#export">11. Bilder pro Sekunde und Export</a></li>
+<li><a href="#rueckgaengig">12. Rückgängig, Speichern, Sprache und Tastenkürzel</a></li>
+</ul>
+<h2 id="fenster">1. Das Papagayo-Fenster</h2>
+<p align="center"><img src="main_numbered.png"></p><p class="caption" align="center">Das Hauptfenster mit einem geöffneten Projekt</p>
+<ol>
+<li><b>Die Menüs</b>: <b>Datei</b>, <b>Bearbeiten</b>, <b>Ansicht</b>, <b>Wiedergabe</b>, <b>Hilfe</b>.</li>
+<li><b>Die Werkzeugleiste</b>: Datei, Wiedergabe, Zoom und Auswahl (siehe Kapitel 7).</li>
+<li><b>Die Zeitleiste</b>: die Wellenform, das Lineal in Bildern, die <span style="color:#5a9a2a">Sätze in Grün</span>,
+die <span style="color:#c77a20">Wörter in Orange</span> und die <span style="color:#b0507a">Münder in Rosa</span>.</li>
+<li><b>Der Mund</b> für das Bild unter dem Cursor.</li>
+<li><b>Der Mundsatz</b> für die Vorschau.</li>
+<li><b>Der Name der Stimme</b>.</li>
+<li><b>Die Übersicht über das ganze Lied</b>, mit dem roten Cursor und der Auswahl.</li>
+<li><b>Der gesprochene Text</b> der Stimme.</li>
+<li><b>Die Zerlegungssprache</b> der Stimme und die Schaltfläche <b>Zerlegen</b>.</li>
+<li><b>Der Export</b>: das Format und die Schaltfläche <b>Exportieren...</b>.</li>
+<li><b>Die Liste der Stimmen</b> im Projekt.</li>
+<li><b>Die Bilder pro Sekunde</b> (FPS) des Projekts.</li>
+</ol>
+
+<h2 id="oeffnen">2. Einen Ton oder ein Projekt öffnen</h2>
+<p>Verwenden Sie <b>Datei</b> → <b>Öffnen</b> (Strg+O) oder ziehen Sie einfach eine Datei in das Fenster. Papagayo liest
+<b>WAV</b>-, <b>AIFF</b>- und <b>MP3</b>-Töne sowie eigene <b>.pgo</b>-Projekte.</p>
+<p>Wenn Sie ein <b>Lied</b> öffnen (kein .pgo-Projekt), fragt Papagayo zuerst nach den <b>Bildern pro Sekunde</b> des neuen Projekts, mit den üblichen Möglichkeiten: 20 oder 40 für xLights (Raster 50 ms oder 25 ms), 24 für Kino, 25 oder 30 für Video… Die letzte Wahl wird vorgeschlagen. Danach bietet es an, <b>das Projekt sofort zu speichern</b>, neben dem Lied und mit demselben Namen. <b>Abbrechen</b> bei der ersten Frage öffnet nichts.</p>
+<p align="center"><img src="new_fps.png"></p><p class="caption" align="center">Die Frage nach den Bildern pro Sekunde für ein neues Projekt</p>
+<p align="center"><img src="menu_file.png"></p><p class="caption" align="center">Das Menü Datei und die zuletzt geöffneten Projekte</p>
+<ul>
+<li><b>Zuletzt geöffnet</b>: die letzten 10 Projekte. Ein nicht gefundenes Projekt ist ausgegraut; <b>Liste leeren</b> leert die Liste.</li>
+<li><b>Projektordner öffnen</b>: öffnet den Ordner des Projekts im Explorer, mit der markierten .pgo-Datei.
+Dieselbe Schaltfläche befindet sich rechts von <b>Speichern</b> in der Werkzeugleiste.</li>
+<li><b>Schließen</b> (Strg+W): schließt das Projekt (Papagayo bietet an, Änderungen zu speichern).</li>
+</ul>
+<h3>Ein verschobener oder umbenannter Ton</h3>
+<p>Wenn der Ton eines Projekts nicht mehr an seinem Platz ist, sucht Papagayo ihn neben dem Projekt, in dessen
+Unterordnern und im Ordner darüber. Findet es ihn, schlägt es vor, ihn zu verwenden; sonst können Sie ihn mit
+<b>Suchen...</b> auswählen. Speichern Sie danach das Projekt, um den neuen Ort zu behalten.</p>
+<p align="center"><img src="relink.png"></p><p class="caption" align="center">Der Ton wurde an einem anderen Ort gefunden</p>
+<p class="tip">Jedes Lied öffnet sich wieder mit demselben Zoom und an derselben Stelle wie beim letzten Schließen.
+Beim ersten Mal wird die ganze Wellenform angezeigt.</p>
+
+<h2 id="text">3. Der Text und die Zerlegung</h2>
+<p>Tippen Sie in <b>Gesprochener Text</b> ein, was die Stimme sagt. <b>Jede Zeile wird zu einem Satz</b> (in Grün). Papagayo
+zerlegt sofort jedes Wort in Münder, in der unter dem Text gewählten Sprache.</p>
+<p align="center"><img src="bottom_row.png"></p><p class="caption" align="center">Die Zerlegungssprache, die Schaltfläche Zerlegen und der Export</p>
+<p align="center"><img src="voice_languages.png"></p><p class="caption" align="center">Die Zerlegungssprachen</p>
+<ul>
+<li><b>English</b>: mit einem Aussprachewörterbuch von mehr als 100.000 Wörtern.</li>
+<li><b>Français</b>: mit Leseregeln, einschließlich der <b>Liaisons</b> („les‿amis“ fügt „les“ ein z hinzu).</li>
+<li><b>Español</b> und <b>Italiano</b>: mit Leseregeln (diese Sprachen werden gelesen, wie sie geschrieben werden).</li>
+</ul>
+<p>Eine Änderung des Textes verschiebt nichts, was schon abgestimmt ist: nur die geänderten Sätze werden neu berechnet.
+Die Schaltfläche <b>Zerlegen</b> berechnet die ganze Stimme neu (von Hand angepasstes Timing geht dann verloren).</p>
+<p align="center"><img src="waveform.png"></p><p class="caption" align="center">Sätze, Wörter und Münder auf der Zeitleiste</p>
+
+<h2 id="timing">4. Das Timing anpassen</h2>
+<p>Ziehen Sie Sätze, Wörter und Münder mit der Maus genau auf den Ton.
+Wenn die Maus über einem Satz oder einem Wort ist, <b>wird der Teil, den ein Klick greifen würde, dunkler</b>:</p>
+<p align="center"><img src="hover_start.png"></p><p class="caption" align="center">Der Anfang: wird gedehnt</p>
+<p align="center"><img src="hover_middle.png"></p><p class="caption" align="center">Die Mitte: alles wird verschoben</p>
+<p align="center"><img src="hover_end.png"></p><p class="caption" align="center">Das Ende: wird gedehnt</p>
+<ul>
+<li>Das Verschieben eines <b>Satzes</b> verschiebt auch seine Wörter und Münder; Dehnen verteilt sie neu.</li>
+<li>Das Verschieben eines <b>Wortes</b> verschiebt seine Münder; ein <b>Mund</b> wird allein verschoben.</li>
+<li>Nahe am Fensterrand rollt die Wellenform beim Ziehen von selbst weiter.</li>
+<li><b>Doppelklick</b> auf einen Satz, ein Wort oder einen Mund: Papagayo spielt ihn ab und setzt den Cursor dann an seinen Anfang zurück.</li>
+</ul>
+<p>Nach dem Verschieben eines Satzes fragt Papagayo, ob Sie einverstanden sind; <b>Nein</b> stellt alles wieder her.
+Diese Frage lässt sich abschalten (Kästchen unten) und mit <b>Bearbeiten</b> → <b>Vor dem Verschieben eines Satzes fragen</b> wieder einschalten.</p>
+<p align="center"><img src="question_phrase.png"></p><p class="caption" align="center">Die Frage nach dem Verschieben eines Satzes</p>
+
+<h2 id="wort">5. Ein Wort korrigieren</h2>
+<p>Klicken Sie auf der Zeitleiste <b>mit der rechten Maustaste auf ein Wort</b> (in Orange):</p>
+<p align="center"><img src="word_dialog.png"></p><p class="caption" align="center">Das Wortfenster</p>
+<ul>
+<li>Korrigieren Sie die Schreibweise in <b>Wort</b>: die Münder werden beim Tippen neu berechnet. Das Wort ändert sich
+auch im grünen Satz und im gesprochenen Text, <b>ohne dass sich etwas verschiebt</b>.</li>
+<li>Passen Sie die Münder mit den Schaltflächen (AI, O, E, U, L, WQ, MBP, FV, etc, rest) oder im Feld an. Eine Schaltfläche fügt ihren Mund an der Cursorposition ein (oder ersetzt den markierten Mund).</li>
+<li>Kreuzen Sie <b>Merken…</b> an, um diese Aussprache in Ihrem persönlichen Wörterbuch zu speichern: sie gilt dann für
+dieses Wort in allen Ihren Projekten.</li>
+</ul>
+
+<h2 id="woerterbuch">6. Das persönliche Wörterbuch</h2>
+<p><b>Bearbeiten</b> → <b>Persönliches Wörterbuch...</b> zeigt Ihre eigenen Aussprachen. Sie haben Vorrang vor der automatischen
+Zerlegung, in jedem Projekt, für die angegebene Sprache.</p>
+<p align="center"><img src="dictionary.png"></p><p class="caption" align="center">Das persönliche Wörterbuch</p>
+<p>Fügen Sie Wörter hinzu, ändern oder entfernen Sie sie, dann OK. Das Kästchen unten wendet die Änderungen sofort auf das offene Projekt an.</p>
+<p>Die <b>gleichen Mund-Schaltflächen</b> wie im Wortfenster stehen unter der Liste: Ein Klick fügt den Mund an der Cursorposition in das Feld <b>Münder</b> des gewählten Wortes ein. Wenn Sie ein neues Wort tippen, werden seine Münder vorgeschlagen, bereit zum Anpassen.</p>
+
+<h2 id="hoeren">7. Anhören</h2>
+<p align="center"><img src="toolbar_groups.png"></p><p class="caption" align="center">Die Werkzeugleiste</p>
+<p><b>A</b>: öffnen, speichern, Projektordner öffnen. <b>B</b>: die Wiedergabe. <b>C</b>: der Zoom.
+<b>D</b>: die Auswahl (Kapitel 8).</p>
+<table>
+<tr><td class="key"><b>Zum Anfang</b></td><td class="what">Der Cursor an den Anfang (Taste Pos1).</td></tr>
+<tr><td class="key"><b>Wiedergabe</b></td><td class="what">Spielt vom In-Punkt (oder vom Anfang) bis zum Out-Punkt (oder zum Ende).</td></tr>
+<tr><td class="key"><b>Pause</b></td><td class="what">Pausiert; die Schaltfläche bleibt gedrückt. Ein weiterer Klick setzt an derselben Stelle fort.</td></tr>
+<tr><td class="key"><b>Stopp</b></td><td class="what">Beendet die Wiedergabe.</td></tr>
+<tr><td class="key"><b>Zum Ende</b></td><td class="what">Der Cursor an das Ende (Taste Ende).</td></tr>
+<tr><td class="key"><b>Auswahl wiederholen</b></td><td class="what">Spielt die Auswahl immer wieder (Taste L); das Symbol wird grün.</td></tr>
+<tr><td class="key">1× ▾</td><td class="what">Die Geschwindigkeit: 1, ¾, ½ oder ¼ (der verlangsamte Ton behält seine Tonhöhe).</td></tr>
+</table>
+<p><b>Ein Klick in die Wellenform</b> (außerhalb von Sätzen, Wörtern und Mündern) setzt den Cursor dorthin, und <b>Wiedergabe</b> startet von dort. <b>Klicken und ziehen</b> Sie, um den Ton unter der Maus zu hören; beim Loslassen springt der Cursor an die Klickstelle zurück.</p>
+<p>Die <b>Leertaste</b> wirkt wie <b>Pause</b>: Sie pausiert, und erneut gedrückt geht es dort weiter, wo der Cursor stehen blieb (oder an der angeklickten Stelle; nach <b>Stopp</b> ab dem In-Punkt).
+Dieselben Befehle stehen im Menü <b>Wiedergabe</b>.</p>
+<p align="center"><img src="menu_playback.png"></p><p class="caption" align="center">Das Menü Wiedergabe und seine Tastenkürzel</p>
+
+<h2 id="auswahl">8. Die In/Out-Auswahl</h2>
+<p>Das <b>Lineal</b> oben auf der Zeitleiste wählt den Teil, an dem Sie arbeiten:</p>
+<ul>
+<li><b>Ziehen</b> Sie im Lineal, um auszuwählen (in Blau); ein <b>Klick</b> setzt den In-Punkt,
+<b>Umschalt+Klick</b> den Out-Punkt.</li>
+<li>Ziehen Sie die kleinen blauen Fähnchen, um In und Out anzupassen.</li>
+<li>Die Wiedergabe bleibt dann in der Auswahl (und wiederholt sich, wenn die Wiederholung an ist).</li>
+</ul>
+<p align="center"><img src="ruler_selection.png"></p><p class="caption" align="center">Eine Auswahl im Lineal</p>
+<p><b>Rechtsklick ins Lineal</b>: Punkte setzen oder entfernen, Auswahl löschen.</p>
+<p align="center"><img src="menu_ruler.png"></p><p class="caption" align="center">Das Menü des Lineals</p>
+<p>Die Schaltflächen <b>D</b> der Werkzeugleiste: <b>Zum In-Punkt</b> (Umschalt+I), <b>Auf Auswahl zoomen</b> (Z) und
+<b>Zum Out-Punkt</b> (Umschalt+O). Ein <b>Rechtsklick auf <b>Auf Auswahl zoomen</b></b> bietet auch an, die Auswahl zu löschen.
+Alle diese Aktionen lassen sich mit Strg+Z rückgängig machen.</p>
+<p align="center"><img src="menu_zoomsel.png"></p><p class="caption" align="center">Rechtsklick auf die Schaltfläche Auf Auswahl zoomen</p>
+
+<h2 id="zoom">9. Zoomen und bewegen</h2>
+<ul>
+<li>Die Schaltflächen <b>C</b>: <b>Vergrößern</b>, <b>Verkleinern</b>, <b>Normaler Zoom</b> und <b>Ganze Wellenform</b> (das ganze Lied im Fenster).</li>
+<li><b>Strg + Mausrad</b> auf der Wellenform: Zoom um die Maus herum.</li>
+<li><b>Auf Auswahl zoomen</b> (Z): die Auswahl füllt das Fenster.</li>
+</ul>
+<p><b>Die Übersicht über das ganze Lied</b>, rechts vom Namen der Stimme, zeigt die ganze Wellenform mit einer Skala in
+Sekunden, den roten Cursor, die Auswahl und einen blauen Rahmen: den im großen Fenster sichtbaren Teil.
+<b>Ziehen Sie diesen Rahmen</b>, um sich im Lied zu bewegen.</p>
+<p align="center"><img src="overview.png"></p><p class="caption" align="center">Die Liedübersicht und der Rahmen des sichtbaren Teils</p>
+
+<h2 id="stimmen">10. Mehrere Stimmen</h2>
+<p>Ein Projekt kann mehrere Stimmen enthalten (zum Beispiel einen Dialog zwischen zwei Figuren).
+Jede Stimme hat ihren eigenen Namen, Text, ihre Zerlegungssprache und ihr Timing.</p>
+<p align="center"><img src="voices.png"></p><p class="caption" align="center">Die Liste der Stimmen</p>
+<p><b>Neu</b> fügt eine Stimme hinzu, <b>Löschen</b> entfernt die ausgewählte. Klicken Sie auf eine Stimme, um sie anzuzeigen.</p>
+
+<h2 id="export">11. Bilder pro Sekunde und Export</h2>
+<p>Das Feld <b>FPS</b> (oben rechts) gibt die Zahl der Bilder pro Sekunde an. Wenn Sie es ändern, bietet Papagayo an,
+<b>das Timing umzurechnen</b> (alles bleibt an derselben Stelle im Ton, empfohlen) oder die Bildnummern zu behalten.</p>
+<p align="center"><img src="fps_question.png"></p><p class="caption" align="center">Die Bilder pro Sekunde ändern</p>
+<p>Zum Exportieren wählen Sie das Format unter dem Text, dann <b>Exportieren...</b>. <b>xLights</b> liest die .pgo-Datei selbst direkt.</p>
+<p class="tip">Für xLights: wählen Sie <b>20 FPS</b> für eine Sequenz mit 50 ms oder <b>40 FPS</b> für eine Sequenz mit 25 ms.
+Dann fallen die Münder genau auf die Zellen der Sequenz.</p>
+
+<h2 id="rueckgaengig">12. Rückgängig, Speichern, Sprache und Tastenkürzel</h2>
+<p>Alles lässt sich mit <b>Bearbeiten</b> → <b>Rückgängig</b> (Strg+Z) rückgängig machen und mit Strg+Y wiederherstellen: Text, Timing,
+Wörter, In/Out-Punkte, Bilder pro Sekunde. Das Menü zeigt, was rückgängig gemacht wird.</p>
+<p align="center"><img src="menu_edit.png"></p><p class="caption" align="center">Das Menü Bearbeiten</p>
+<p><b>Speichern</b> (Strg+S) speichert das Projekt; ein Sternchen * im Fenstertitel zeigt ungespeicherte Änderungen.</p>
+<p><b>Datei</b> → <b>Automatisch speichern (alle 5 Minuten)</b> (standardmäßig aktiv): Alle 5 Minuten wird ein Projekt mit ungespeicherten Änderungen von selbst gespeichert; eine kurze Meldung in der Statusleiste unten im Fenster zeigt das an. Ein neues, noch nie gespeichertes Projekt bleibt unberührt: Speichern Sie es einmal mit <b>Speichern</b>.</p>
+<h3>Die Sprache der Oberfläche</h3>
+<p><b>Ansicht</b> → <b>Sprache der Oberfläche</b>: automatisch (die Sprache von Windows) oder eine der 8 Sprachen.
+Die Änderung wirkt sofort. Wenn die Maus über einer Sprache ist, erscheint ihr Name in der aktuellen Sprache.
+Diese Anleitung folgt der Sprache der Oberfläche.</p>
+<p align="center"><img src="menu_view.png"></p><p class="caption" align="center">Die Sprache der Oberfläche</p>
+<h3>Tastenkürzel</h3>
+<table>
+<tr><td class="key">Leertaste</td><td class="what">Wiedergabe / Pause</td></tr>
+<tr><td class="key">Pos1 / Ende</td><td class="what">Zum Anfang / zum Ende</td></tr>
+<tr><td class="key">L</td><td class="what">Wiederholung</td></tr>
+<tr><td class="key">Z</td><td class="what">Auf Auswahl zoomen</td></tr>
+<tr><td class="key">Umschalt+I / Umschalt+O</td><td class="what">Zum In- / Out-Punkt</td></tr>
+<tr><td class="key">Strg + Mausrad</td><td class="what">Zoom um die Maus herum</td></tr>
+<tr><td class="key">Strg+O / Strg+S / Strg+W</td><td class="what">Öffnen / Speichern / Schließen</td></tr>
+<tr><td class="key">Strg+Z / Strg+Y</td><td class="what">Rückgängig / Wiederherstellen</td></tr>
+<tr><td class="key">F1</td><td class="what">Diese Anleitung</td></tr>
+</table>
+
+</body></html>

@@ -1,0 +1,25 @@
+# Papagayo - files that must not go on GitHub
+
+# build folders made by Qt Creator / qmake
+build/
+build-*/
+debug/
+release/
+Makefile
+Makefile.*
+*.o
+*.obj
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+.qmake.stash
+*.pro.user
+*.pro.user.*
+
+# final version made by a Release build (published in GitHub "Releases", not in the code)
+Version-finale/
+
+# Windows / editors
+Thumbs.db
+desktop.ini
+*.autosave

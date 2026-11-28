@@ -1,0 +1,9 @@
+Outils de fabrication du tutoriel (pas nécessaires pour compiler Papagayo).
+
+- content_<langue>.py : le texte du tutoriel, une langue par fichier.
+  [[Texte anglais de l'interface]] est remplacé par sa traduction ; {img:nom|légende} insère une capture.
+- shots.cpp / run.sh : prend toutes les captures d'écran dans une langue (sous Linux, avec Xvfb).
+- annotate.py : ajoute les numéros rouges sur la fenêtre principale et la barre d'outils.
+- build_help.py : fabrique rsrc/help/<langue>/tutorial.html et ses images.
+- make_qrc.py : refait rsrc/help.qrc.
+- table.py / fill.py : les traductions de l'interface et le remplissage des fichiers translations/*.ts.

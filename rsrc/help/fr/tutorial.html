@@ -1,0 +1,198 @@
+<html><head><meta charset="utf-8"><title>Tutoriel de Papagayo</title><style>
+body { font-family: 'Segoe UI', sans-serif; font-size: 10.5pt; color: #222; }
+h1 { color: #2a4f86; font-size: 20pt; }
+h2 { color: #2a4f86; font-size: 15pt; margin-top: 26px; border-bottom: 1px solid #4a78b5; }
+h3 { color: #2a4f86; font-size: 11.5pt; margin-top: 14px; }
+p.caption { color: #555; font-style: italic; font-size: 9.5pt; margin-top: 2px; }
+td.key { background: #eef2f8; padding: 3px 8px; font-weight: bold; white-space: nowrap; }
+td.what { padding: 3px 8px; }
+p.tip { background: #fff4e5; border-left: 4px solid #f3851e; padding: 6px; }
+</style></head><body>
+<h1>Tutoriel de Papagayo</h1>
+<p>Papagayo synchronise les lèvres d'un personnage avec une voix enregistrée : vous lui donnez un son et le texte prononcé, il découpe le texte en <i>bouches</i> (phonèmes) et les place sur la ligne de temps. Vous ajustez ensuite le calage à la souris, puis vous exportez le résultat vers votre logiciel d'animation ou vers xLights. Ce tutoriel présente toutes les fonctions, dans l'ordre où on les utilise.</p>
+<ul>
+<li><a href="#fenetre">1. La fenêtre de Papagayo</a></li>
+<li><a href="#ouvrir">2. Ouvrir un son ou un projet</a></li>
+<li><a href="#texte">3. Le texte et le découpage</a></li>
+<li><a href="#calage">4. Ajuster le calage</a></li>
+<li><a href="#mot">5. Corriger un mot</a></li>
+<li><a href="#dictionnaire">6. Le dictionnaire personnel</a></li>
+<li><a href="#ecouter">7. Écouter</a></li>
+<li><a href="#selection">8. La sélection In / Out</a></li>
+<li><a href="#zoom">9. Zoom et déplacement</a></li>
+<li><a href="#voix">10. Plusieurs voix</a></li>
+<li><a href="#export">11. Images par seconde et export</a></li>
+<li><a href="#annuler">12. Annuler, enregistrer, langue et raccourcis</a></li>
+</ul>
+<h2 id="fenetre">1. La fenêtre de Papagayo</h2>
+<p align="center"><img src="main_numbered.png"></p><p class="caption" align="center">La fenêtre principale avec un projet ouvert</p>
+<ol>
+<li><b>Les menus</b> : <b>Fichier</b>, <b>Édition</b>, <b>Affichage</b>, <b>Lecture</b>, <b>Aide</b>.</li>
+<li><b>La barre d'outils</b> : fichier, lecture, zoom et sélection (voir le chapitre 7).</li>
+<li><b>La ligne de temps</b> : l'onde du son, la règle graduée en images, les <span style="color:#5a9a2a">phrases en vert</span>,
+les <span style="color:#c77a20">mots en orangé</span> et les <span style="color:#b0507a">bouches en rose</span>.</li>
+<li><b>La bouche</b> qui correspond à l'image où se trouve le curseur.</li>
+<li><b>Le jeu de bouches</b> utilisé pour l'aperçu.</li>
+<li><b>Le nom de la voix</b>.</li>
+<li><b>L'aperçu de toute la chanson</b>, avec le curseur rouge et la sélection.</li>
+<li><b>Le texte parlé</b> de la voix.</li>
+<li><b>La langue de découpage</b> de la voix et le bouton <b>Découper</b>.</li>
+<li><b>L'export</b> : le format et le bouton <b>Exporter...</b>.</li>
+<li><b>La liste des voix</b> du projet.</li>
+<li><b>Les images par seconde</b> (IPS / FPS) du projet.</li>
+</ol>
+
+<h2 id="ouvrir">2. Ouvrir un son ou un projet</h2>
+<p>Utilisez <b>Fichier</b> → <b>Ouvrir</b> (Ctrl+O), ou glissez simplement un fichier dans la fenêtre. Papagayo lit les sons
+<b>WAV</b>, <b>AIFF</b> et <b>MP3</b>, et ses propres projets <b>.pgo</b>.</p>
+<p>Quand vous ouvrez une <b>chanson</b> (et non un projet .pgo), Papagayo demande d'abord les <b>images par seconde</b> du nouveau projet, avec les choix habituels : 20 ou 40 pour xLights (minutage de 50 ms ou 25 ms), 24 pour le cinéma, 25 ou 30 pour la vidéo… Le dernier choix est proposé. Il propose ensuite d'<b>enregistrer le projet</b> tout de suite, à côté de la chanson et avec le même nom. <b>Annuler</b> à la première question n'ouvre rien.</p>
+<p align="center"><img src="new_fps.png"></p><p class="caption" align="center">La question des images par seconde pour un nouveau projet</p>
+<p align="center"><img src="menu_file.png"></p><p class="caption" align="center">Le menu Fichier et ses projets récents</p>
+<ul>
+<li><b>Ouvrir un projet récent</b> : les 10 derniers projets. Un projet introuvable est grisé ; <b>Vider la liste</b> vide la liste.</li>
+<li><b>Ouvrir le dossier du projet</b> : ouvre le dossier du projet dans l'Explorateur, avec le fichier .pgo sélectionné.
+Le même bouton se trouve à droite d'<b>Enregistrer</b> dans la barre d'outils.</li>
+<li><b>Fermer</b> (Ctrl+W) : ferme le projet (Papagayo propose d'enregistrer s'il y a des changements).</li>
+</ul>
+<h3>Un son déplacé ou renommé</h3>
+<p>Si le son d'un projet n'est plus à sa place, Papagayo le cherche à côté du projet, dans ses sous-dossiers et dans
+le dossier au-dessus. S'il le trouve, il vous propose de l'utiliser ; sinon, <b>Rechercher...</b> vous laisse le choisir.
+Enregistrez ensuite le projet pour garder le nouvel emplacement.</p>
+<p align="center"><img src="relink.png"></p><p class="caption" align="center">Le son a été trouvé ailleurs</p>
+<p class="tip">Chaque chanson se rouvre au même zoom et au même endroit qu'à la dernière fermeture.
+La première fois, toute l'onde est affichée.</p>
+
+<h2 id="texte">3. Le texte et le découpage</h2>
+<p>Tapez ce que dit la voix dans <b>Texte parlé</b>. <b>Chaque ligne devient une phrase</b> (en vert). Papagayo découpe
+aussitôt chaque mot en bouches, dans la langue choisie sous le texte.</p>
+<p align="center"><img src="bottom_row.png"></p><p class="caption" align="center">La langue de découpage, le bouton Découper et l'export</p>
+<p align="center"><img src="voice_languages.png"></p><p class="caption" align="center">Les langues de découpage</p>
+<ul>
+<li><b>English</b> : grâce à un dictionnaire de prononciation de plus de 100 000 mots.</li>
+<li><b>Français</b> : par des règles de lecture, avec les <b>liaisons</b> (« les‿amis » ajoute un z à « les »).</li>
+<li><b>Español</b> et <b>Italiano</b> : par des règles de lecture (ces langues se lisent comme elles s'écrivent).</li>
+</ul>
+<p>Modifier le texte ne déplace pas ce qui est déjà calé : seules les phrases changées sont refaites.
+Le bouton <b>Découper</b> recalcule toute la voix (le calage fait à la main est alors perdu).</p>
+<p align="center"><img src="waveform.png"></p><p class="caption" align="center">Phrases, mots et bouches sur la ligne de temps</p>
+
+<h2 id="calage">4. Ajuster le calage</h2>
+<p>Glissez les phrases, les mots et les bouches à la souris pour les mettre exactement sur le son.
+En passant la souris sur une phrase ou un mot, <b>la partie qu'un clic attraperait devient plus foncée</b> :</p>
+<p align="center"><img src="hover_start.png"></p><p class="caption" align="center">Le début : on l'étire</p>
+<p align="center"><img src="hover_middle.png"></p><p class="caption" align="center">Le centre : on déplace le tout</p>
+<p align="center"><img src="hover_end.png"></p><p class="caption" align="center">La fin : on l'étire</p>
+<ul>
+<li>Déplacer une <b>phrase</b> déplace aussi ses mots et ses bouches ; étirer une phrase les répartit à nouveau.</li>
+<li>Déplacer un <b>mot</b> déplace ses bouches ; une <b>bouche</b> se déplace seule.</li>
+<li>Près du bord de la fenêtre, l'onde défile toute seule pendant le glisser.</li>
+<li><b>Double-clic</b> sur une phrase, un mot ou une bouche : Papagayo le joue, puis remet le curseur à son début.</li>
+</ul>
+<p>Après avoir déplacé une phrase, Papagayo vous demande si vous êtes d'accord ; <b>Non</b> remet tout en place.
+Cette question peut être désactivée (case en bas) et réactivée par <b>Édition</b> → <b>Demander avant de déplacer une phrase</b>.</p>
+<p align="center"><img src="question_phrase.png"></p><p class="caption" align="center">La question après le déplacement d'une phrase</p>
+
+<h2 id="mot">5. Corriger un mot</h2>
+<p>Faites un <b>clic droit sur un mot</b> (en orangé) dans la ligne de temps :</p>
+<p align="center"><img src="word_dialog.png"></p><p class="caption" align="center">La fenêtre du mot</p>
+<ul>
+<li>Corrigez l'orthographe dans <b>Mot</b> : ses bouches sont recalculées pendant que vous tapez. Le mot change aussi
+dans la phrase verte et dans le texte parlé, <b>sans rien décaler</b>.</li>
+<li>Retouchez les bouches avec les boutons (AI, O, E, U, L, WQ, MBP, FV, etc, rest) ou dans le champ. Un bouton ajoute sa bouche à l'endroit du curseur (ou à la place de la bouche sélectionnée).</li>
+<li>Cochez la case <b>Retenir…</b> pour enregistrer cette prononciation dans votre dictionnaire personnel :
+elle s'appliquera à ce mot dans tous vos projets.</li>
+</ul>
+
+<h2 id="dictionnaire">6. Le dictionnaire personnel</h2>
+<p><b>Édition</b> → <b>Dictionnaire personnel...</b> montre vos prononciations à vous. Elles passent avant le découpage automatique,
+dans chaque projet, pour la langue indiquée.</p>
+<p align="center"><img src="dictionary.png"></p><p class="caption" align="center">Le dictionnaire personnel</p>
+<p>Ajoutez, modifiez ou retirez des mots, puis OK. La case en bas applique tout de suite les changements au projet ouvert.</p>
+<p>Les <b>mêmes boutons de bouches</b> que dans la fenêtre du mot sont sous la liste : un clic ajoute la bouche dans la case <b>Bouches</b> du mot choisi, à l'endroit du curseur. Quand vous tapez un nouveau mot, ses bouches sont proposées, prêtes à retoucher.</p>
+
+<h2 id="ecouter">7. Écouter</h2>
+<p align="center"><img src="toolbar_groups.png"></p><p class="caption" align="center">La barre d'outils</p>
+<p><b>A</b> : ouvrir, enregistrer, ouvrir le dossier du projet. <b>B</b> : la lecture. <b>C</b> : le zoom.
+<b>D</b> : la sélection (chapitre 8).</p>
+<table>
+<tr><td class="key"><b>Aller au début</b></td><td class="what">Le curseur au début (touche Début).</td></tr>
+<tr><td class="key"><b>Lecture</b></td><td class="what">Joue depuis le point In (ou le début), jusqu'au point Out (ou la fin).</td></tr>
+<tr><td class="key"><b>Pause</b></td><td class="what">Met en pause ; le bouton reste enfoncé. Un nouveau clic reprend au même endroit.</td></tr>
+<tr><td class="key"><b>Arrêt</b></td><td class="what">Arrête la lecture.</td></tr>
+<tr><td class="key"><b>Aller à la fin</b></td><td class="what">Le curseur à la fin (touche Fin).</td></tr>
+<tr><td class="key"><b>Lire la sélection en boucle</b></td><td class="what">Rejoue la sélection en boucle (touche L) ; l'icône devient verte.</td></tr>
+<tr><td class="key">1× ▾</td><td class="what">La vitesse : 1, ¾, ½ ou ¼ (le son ralenti garde sa hauteur).</td></tr>
+</table>
+<p><b>Un clic dans l'onde</b> (en dehors des phrases, mots et bouches) y place le curseur, et <b>Lecture</b> repart de là. <b>Cliquez et glissez</b> pour entendre le son sous la souris ; en relâchant, le curseur revient à l'endroit du clic.</p>
+<p>La <b>barre d'espace</b> agit comme <b>Pause</b> : elle met en pause, et repart là où le curseur s'est arrêté (ou de l'endroit cliqué ; après <b>Arrêt</b>, du point In).
+Les mêmes commandes sont dans le menu <b>Lecture</b>.</p>
+<p align="center"><img src="menu_playback.png"></p><p class="caption" align="center">Le menu Lecture et ses raccourcis</p>
+
+<h2 id="selection">8. La sélection In / Out</h2>
+<p>La <b>règle graduée</b> en haut de la ligne de temps sert à choisir la partie à travailler :</p>
+<ul>
+<li><b>Glissez</b> dans la règle pour sélectionner (en bleu) ; un <b>clic</b> pose le point In,
+<b>Maj+clic</b> le point Out.</li>
+<li>Glissez les petits drapeaux bleus pour ajuster In et Out.</li>
+<li>La lecture se fait alors dans la sélection (et en boucle si la boucle est activée).</li>
+</ul>
+<p align="center"><img src="ruler_selection.png"></p><p class="caption" align="center">Une sélection dans la règle</p>
+<p><b>Clic droit dans la règle</b> : placer ou retirer les points, effacer la sélection.</p>
+<p align="center"><img src="menu_ruler.png"></p><p class="caption" align="center">Le menu de la règle</p>
+<p>Les boutons <b>D</b> de la barre d'outils : <b>Aller au point In</b> (Maj+I), <b>Zoom sur la sélection</b> (Z) et
+<b>Aller au point Out</b> (Maj+O). Un <b>clic droit sur <b>Zoom sur la sélection</b></b> propose aussi d'effacer la sélection.
+Toutes ces actions s'annulent avec Ctrl+Z.</p>
+<p align="center"><img src="menu_zoomsel.png"></p><p class="caption" align="center">Clic droit sur le bouton de zoom sur la sélection</p>
+
+<h2 id="zoom">9. Zoom et déplacement</h2>
+<ul>
+<li>Les boutons <b>C</b> : <b>Zoom avant</b>, <b>Zoom arrière</b>, <b>Zoom normal</b> et <b>Onde entière</b> (toute la chanson dans la fenêtre).</li>
+<li><b>Ctrl + molette</b> sur l'onde : zoom autour de la souris.</li>
+<li><b>Zoom sur la sélection</b> (Z) : la sélection remplit la fenêtre.</li>
+</ul>
+<p><b>L'aperçu de toute la chanson</b>, à droite du nom de la voix, montre l'onde entière avec une échelle en secondes,
+le curseur rouge, la sélection et un cadre bleu : la partie visible dans la grande fenêtre.
+<b>Glissez ce cadre</b> pour vous déplacer dans la chanson.</p>
+<p align="center"><img src="overview.png"></p><p class="caption" align="center">L'aperçu de la chanson et le cadre de la partie visible</p>
+
+<h2 id="voix">10. Plusieurs voix</h2>
+<p>Un projet peut contenir plusieurs voix (par exemple un dialogue entre deux personnages).
+Chaque voix a son nom, son texte, sa langue de découpage et son propre calage.</p>
+<p align="center"><img src="voices.png"></p><p class="caption" align="center">La liste des voix</p>
+<p><b>Nouvelle</b> ajoute une voix, <b>Supprimer</b> retire celle qui est sélectionnée. Cliquez sur une voix pour l'afficher.</p>
+
+<h2 id="export">11. Images par seconde et export</h2>
+<p>Le champ <b>IPS / FPS</b> (en haut à droite) donne le nombre d'images par seconde. En le changeant,
+Papagayo propose de <b>convertir le calage</b> (tout reste au même moment du son, recommandé) ou de garder
+les numéros d'image.</p>
+<p align="center"><img src="fps_question.png"></p><p class="caption" align="center">Changer les images par seconde</p>
+<p>Pour exporter, choisissez le format sous le texte puis <b>Exporter...</b>. Le fichier .pgo lui-même est lu
+directement par <b>xLights</b>.</p>
+<p class="tip">Pour xLights : choisissez <b>20 IPS</b> pour une séquence à 50 ms, ou <b>40 IPS</b> pour une séquence
+à 25 ms. Les bouches tombent alors exactement sur les cases de la séquence.</p>
+
+<h2 id="annuler">12. Annuler, enregistrer, langue et raccourcis</h2>
+<p>Tout se défait avec <b>Édition</b> → <b>Annuler</b> (Ctrl+Z) et se refait avec Ctrl+Y : texte, calage, mots, points In/Out,
+images par seconde. Le menu indique ce qui sera annulé.</p>
+<p align="center"><img src="menu_edit.png"></p><p class="caption" align="center">Le menu Édition</p>
+<p><b>Enregistrer</b> (Ctrl+S) enregistre le projet ; un astérisque * dans le titre de la fenêtre signale des changements non enregistrés.</p>
+<p><b>Fichier</b> → <b>Enregistrement automatique (toutes les 5 minutes)</b> (coché par défaut) : toutes les 5 minutes, un projet qui a des changements non enregistrés s'enregistre tout seul ; un court message l'indique dans la barre d'état, en bas de la fenêtre. Un nouveau projet jamais enregistré n'est pas touché : enregistrez-le une première fois avec <b>Enregistrer</b>.</p>
+<h3>La langue de l'interface</h3>
+<p><b>Affichage</b> → <b>Langue de l'interface</b> : automatique (la langue de Windows) ou l'une des 8 langues.
+Le changement est immédiat. En passant la souris sur une langue, son nom s'affiche dans la langue actuelle.
+Ce tutoriel suit la langue de l'interface.</p>
+<p align="center"><img src="menu_view.png"></p><p class="caption" align="center">La langue de l'interface</p>
+<h3>Raccourcis clavier</h3>
+<table>
+<tr><td class="key">Espace</td><td class="what">Lecture / pause</td></tr>
+<tr><td class="key">Début / Fin</td><td class="what">Aller au début / à la fin</td></tr>
+<tr><td class="key">L</td><td class="what">Boucle</td></tr>
+<tr><td class="key">Z</td><td class="what">Zoom sur la sélection</td></tr>
+<tr><td class="key">Maj+I / Maj+O</td><td class="what">Aller au point In / Out</td></tr>
+<tr><td class="key">Ctrl + molette</td><td class="what">Zoom autour de la souris</td></tr>
+<tr><td class="key">Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Ouvrir / Enregistrer / Fermer</td></tr>
+<tr><td class="key">Ctrl+Z / Ctrl+Y</td><td class="what">Annuler / Rétablir</td></tr>
+<tr><td class="key">F1</td><td class="what">Ce tutoriel</td></tr>
+</table>
+
+</body></html>
