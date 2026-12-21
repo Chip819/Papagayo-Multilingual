@@ -7,7 +7,7 @@ Lancer : double-cliquez sur Papagayo.exe. Rien a installer : ce dossier contient
 ce qu'il faut. Vous pouvez le copier ou vous voulez (cle USB, autre PC Windows 10/11
 64 bits). Gardez tous les fichiers ensemble.
 
-Aide : menu Aide > Tutoriel (touche F1), en 8 langues.
+Aide : menu Aide > Guide utilisateur (PDF) (touche F1), en 8 langues, ouvert dans le navigateur.
 Exemples : le dossier "Exemples" contient des projets a ouvrir (lame.pgo, scared.pgo...).
 
 Vos reglages et votre dictionnaire personnel sont gardes dans votre profil Windows
@@ -22,7 +22,7 @@ Start: double-click Papagayo.exe. Nothing to install: this folder holds everythi
 needs. You can copy it anywhere (USB stick, another Windows 10/11 64-bit PC). Keep all
 the files together.
 
-Help: Help menu > Tutorial (F1 key), in 8 languages.
+Help: Help menu > User Guide (PDF) (F1 key), in 8 languages, opened in the web browser.
 Examples: the "Exemples" folder has projects to open (lame.pgo, scared.pgo...).
 
 Your settings and personal dictionary are kept in your Windows profile

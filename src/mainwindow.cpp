@@ -1,6 +1,13 @@
 #include <QtWidgets>
 
 #include "mainwindow.h"
+#include "updatecheck.h"
+#include <QUndoStack>
+#include <QKeyEvent>
+#include <QTextEdit>
+#include <QTextBlock>
+#include <QStatusBar>
+#include <QToolTip>
 #include "minitimeline.h"
 #include "uilanguage.h"
 #include "helpwindow.h"
@@ -12,6 +19,18 @@
 #include <QUrl>
 #include "ui_mainwindow.h"
 #include "personaldictionarydialog.h"
+#include "autosync.h"
+#include "voiceisolator.h"
+#include <QCheckBox>
+#include <QGridLayout>
+#include <QVBoxLayout>
+#include <QImage>
+#include <QIcon>
+#include <QSplitter>
+#include <QLabel>
+#include <QGroupBox>
+#include "theme.h"
+#include "mouthdock.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Undo/redo: each step stores the document state before and after the change
@@ -21,7 +40,8 @@
 enum
 {
 	kMergeText = 1000,	// + voice index
-	kMergeName = 2000	// + voice index
+	kMergeName = 2000,	// + voice index
+	kMergeTextNew = 100000	// + 100 * serial + voice index: typing after a phrase was added or deleted
 };
 
 // the version number, given by Papagayo.pro (PAPAGAYO_VERSION)
@@ -32,7 +52,7 @@ static QString PapagayoVersion()
 #ifdef PAPAGAYO_VERSION_NUMBER
 	return QString(PG_STRINGIFY(PAPAGAYO_VERSION_NUMBER));
 #else
-	return QString("2.1");
+	return QString("3.0");
 #endif
 }
 
@@ -82,6 +102,40 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// Ctrl+Z / Ctrl+Y in the spoken text use the undo of the project, not the text box's own:
+// the text box would only bring the text back, and the phrase would then be broken down
+// again as a new one (its timing, words and mouths lost).
+class ProjectUndoKeys : public QObject
+{
+public:
+	ProjectUndoKeys(QUndoStack *stack, QObject *parent) : QObject(parent), fStack(stack) {}
+protected:
+	bool eventFilter(QObject *watched, QEvent *event) override
+	{
+		if (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress)
+		{
+			QKeyEvent *key = static_cast<QKeyEvent *>(event);
+			bool undo = key->matches(QKeySequence::Undo);
+			bool redo = key->matches(QKeySequence::Redo) || (key->key() == Qt::Key_Y && key->modifiers() == Qt::ControlModifier);
+			if (undo || redo)
+			{
+				if (event->type() == QEvent::KeyPress)
+				{
+					if (undo)
+						fStack->undo();
+					else
+						fStack->redo();
+				}
+				event->accept();
+				return true;
+			}
+		}
+		return QObject::eventFilter(watched, event);
+	}
+private:
+	QUndoStack *fStack;
+};
+
 MainWindow::MainWindow(QWidget *parent) :
 	QMainWindow(parent),
 	ui(new Ui::MainWindow)
@@ -101,6 +155,12 @@ MainWindow::MainWindow(QWidget *parent) :
 	// Edit menu: real Undo/Redo actions (their text and enabled state follow the
 	// history), and Cut/Copy/Paste that act on the text field being edited
 	fUndoStack = new QUndoStack(this);
+	ui->voiceText->setUndoRedoEnabled(false); // (see ProjectUndoKeys)
+	ui->voiceText->installEventFilter(new ProjectUndoKeys(fUndoStack, this));
+	connect(fUndoStack, &QUndoStack::indexChanged, this, [this] {
+		if (!fPushingText)
+			fTextBreak = true; // an undo, a redo or another change: typing will start a new step
+	});
 	fUndoStack->setUndoLimit(200);
 	QAction *undoAction = new QAction(this);
 	fUndoAction = undoAction;
@@ -142,6 +202,58 @@ MainWindow::MainWindow(QWidget *parent) :
 	dictionaryAction->setObjectName("actionPersonalDictionary");
 	connect(dictionaryAction, SIGNAL(triggered()), this, SLOT(onPersonalDictionary()));
 
+	// automatic synchronization: the words are placed where they are heard (Vosk)
+	fActAutoSync = new QAction(tr("Synchronize With the Sound..."), this);
+	fActAutoSync->setObjectName("actionAutoSync");
+	connect(fActAutoSync, SIGNAL(triggered()), this, SLOT(onAutoSync()));
+	ui->menuEdit->insertAction(dictionaryAction, fActAutoSync);
+	fActAskAutoSync = new QAction(tr("Ask Before Synchronizing"), this);
+	fActAskAutoSync->setObjectName("actionAskAutoSync");
+	fActAskAutoSync->setCheckable(true);
+	fActAskAutoSync->setChecked(QSettings().value("askBeforeAutoSync", true).toBool());
+	connect(fActAskAutoSync, &QAction::toggled, this, [](bool on) { QSettings().setValue("askBeforeAutoSync", on); });
+	connect(ui->menuEdit, &QMenu::aboutToShow, this, [this]() { // "Don't ask again" may have changed it
+		fActAskAutoSync->setChecked(QSettings().value("askBeforeAutoSync", true).toBool());
+	});
+	ui->menuEdit->insertAction(dictionaryAction, fActAskAutoSync);
+	connect(ui->cloneVoiceButton, &QPushButton::clicked, this, &MainWindow::onCloneVoice);
+	fActIsolateVoice = new QAction(tr("Isolate the Voice Before Synchronizing"), this);
+	fActIsolateVoice->setObjectName("actionIsolateVoice");
+	fActIsolateVoice->setCheckable(true);
+	fActIsolateVoice->setChecked(QSettings().value("isolateVoice", false).toBool());
+	fActIsolateVoice->setStatusTip(tr("Songs with music: the voice is isolated first, so the words are heard better "
+									  "(it takes a while, only the first time for a song; on the graphics card if possible)."));
+	connect(fActIsolateVoice, &QAction::toggled, this, [](bool on) { QSettings().setValue("isolateVoice", on); });
+	connect(ui->menuEdit, &QMenu::aboutToShow, this, [this]() { // (the warning may have changed it)
+		fActIsolateVoice->setChecked(QSettings().value("isolateVoice", false).toBool());
+	});
+	ui->menuEdit->insertAction(dictionaryAction, fActIsolateVoice);
+	// padlocks: the phrases already checked after the synchronization cannot move by mistake
+	fActLockSelection = new QAction(tr("Lock the Phrases of the Selection"), this);
+	fActLockSelection->setObjectName("actionLockSelection");
+	fActLockSelection->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
+	connect(fActLockSelection, &QAction::triggered, ui->waveformView, &WaveformView::LockSelection);
+	fActUnlockSelection = new QAction(tr("Unlock the Phrases of the Selection"), this);
+	fActUnlockSelection->setObjectName("actionUnlockSelection");
+	fActUnlockSelection->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L));
+	connect(fActUnlockSelection, &QAction::triggered, ui->waveformView, &WaveformView::UnlockSelection);
+	fActUnlockAll = new QAction(tr("Unlock All Phrases"), this);
+	fActUnlockAll->setObjectName("actionUnlockAll");
+	connect(fActUnlockAll, &QAction::triggered, ui->waveformView, &WaveformView::UnlockAll);
+	connect(ui->waveformView, &WaveformView::syncPhraseRequested, this, &MainWindow::SyncPhrase);
+	ui->menuEdit->insertSeparator(dictionaryAction);
+	ui->menuEdit->insertAction(dictionaryAction, fActLockSelection);
+	ui->menuEdit->insertAction(dictionaryAction, fActUnlockSelection);
+	ui->menuEdit->insertAction(dictionaryAction, fActUnlockAll);
+	ui->menuEdit->insertSeparator(dictionaryAction);
+	connect(ui->waveformView, &WaveformView::locksChanged, this, &MainWindow::updateActions);
+	fAutoSyncButton = new QPushButton(QString::fromUtf8("\u266A  ") + tr("Synchronize With the Sound..."), this);
+	fAutoSyncButton->setObjectName("autoSyncButton");
+	fAutoSyncButton->setToolTip(tr("Listens to the song and places the phrases, words and mouths where they are heard\n"
+								   "(English, French, Spanish, Italian). With an In/Out selection: only the phrases in it."));
+	connect(fAutoSyncButton, SIGNAL(clicked()), this, SLOT(onAutoSync()));
+	ui->horizontalLayout_3->insertWidget(ui->horizontalLayout_3->indexOf(ui->breakdownButton) + 1, fAutoSyncButton);
+
 	// ---------- playback tools ----------
 	fActStart = new QAction(QIcon(":/images/images/start.png"), tr("Go to Start"), this);
 	fActStart->setShortcut(QKeySequence(Qt::Key_Home));
@@ -154,6 +266,21 @@ MainWindow::MainWindow(QWidget *parent) :
 	fActLoop = new QAction(loopIcon, tr("Loop Selection"), this);
 	fActLoop->setCheckable(true);
 	fActLoop->setShortcut(QKeySequence(Qt::Key_L));
+	// arrows: the cursor moves by a frame (Shift: a second) and the sound there is heard
+	const QKeySequence stepKeys[4] = { QKeySequence(Qt::Key_Left), QKeySequence(Qt::Key_Right),
+									   QKeySequence(Qt::SHIFT | Qt::Key_Left), QKeySequence(Qt::SHIFT | Qt::Key_Right) };
+	const char *stepNames[4] = { "actionPreviousFrame", "actionNextFrame", "actionBackOneSecond", "actionForwardOneSecond" };
+	for (int i = 0; i < 4; i++)
+	{
+		fActStep[i] = new QAction(this);
+		fActStep[i]->setObjectName(stepNames[i]);
+		fActStep[i]->setShortcut(stepKeys[i]);
+		fActStep[i]->setEnabled(false);
+		connect(fActStep[i], &QAction::triggered, this, [this, i]() {
+			int32 n = i < 2 ? 1 : (fDoc ? fDoc->Fps() : 24);
+			ui->waveformView->StepFrames(i % 2 == 0 ? -n : n);
+		});
+	}
 	fActToggle = new QAction(tr("Play / Pause"), this);
 	fActToggle->setShortcut(QKeySequence(Qt::Key_Space));
 	fActFit = new QAction(QIcon(":/images/images/zoom_fit.png"), tr("Whole Waveform"), this);
@@ -184,13 +311,29 @@ MainWindow::MainWindow(QWidget *parent) :
 	fActFit->setToolTip(tr("Whole Waveform"));
 
 	fSpeedChoice = new QComboBox(this);
-	fSpeedChoice->setToolTip(tr("Playback speed"));
+	fSpeedChoice->setToolTip(tr("Playback speed (keys 1, 2, 3, 4)"));
 	fSpeedChoice->setFocusPolicy(Qt::NoFocus); // the space bar must stay for Play/Stop
 	fSpeedChoice->addItem(QString::fromUtf8("1×"), 1.0);
 	fSpeedChoice->addItem(QString::fromUtf8("¾×"), 0.75);
 	fSpeedChoice->addItem(QString::fromUtf8("½×"), 0.5);
 	fSpeedChoice->addItem(QString::fromUtf8("¼×"), 0.25);
 	connect(fSpeedChoice, SIGNAL(activated(int)), this, SLOT(onSpeedChanged(int)));
+	// the 4 speeds also in the Playback menu, with the keys 1 2 3 4 (in a text field, the keys
+	// type their digit)
+	QActionGroup *speeds = new QActionGroup(this);
+	for (int i = 0; i < 4; i++)
+	{
+		fActSpeed[i] = new QAction(tr("Speed %1").arg(fSpeedChoice->itemText(i)), this);
+		fActSpeed[i]->setObjectName(QString("actionSpeed%1").arg(i + 1));
+		fActSpeed[i]->setCheckable(true);
+		fActSpeed[i]->setShortcut(QKeySequence(Qt::Key_1 + i));
+		speeds->addAction(fActSpeed[i]);
+		connect(fActSpeed[i], &QAction::triggered, this, [this, i]() {
+			fSpeedChoice->setCurrentIndex(i);
+			onSpeedChanged(i);
+		});
+	}
+	fActSpeed[0]->setChecked(true);
 
 	// toolbar: [Open][Save] | [Start][Play][Pause][Stop][End][Loop][Speed] | [Zoom+][Zoom-][Zoom 100%][Whole]
 	QList<QAction *> barActions = ui->mainToolBar->actions();
@@ -246,17 +389,7 @@ MainWindow::MainWindow(QWidget *parent) :
 	// visible vertical lines between the groups of buttons (the default style
 	// draws them very faintly, or not at all on Windows 11), and a clear green
 	// frame around a button that is switched on (Loop)
-	ui->mainToolBar->setStyleSheet(
-		"QToolBar::separator { background: #a8a8a8; width: 1px; margin: 5px 7px; }"
-		// every button keeps the same size in all states, so that switching
-		// Loop on or off does not shift the buttons that follow it
-		"QToolButton { border: 1px solid transparent; border-radius: 3px; padding: 2px; background: transparent; }"
-		"QToolButton:hover { background: #e8f0fb; border-color: #a9c4e8; }"
-		"QToolButton:pressed { background: #d4e3f7; border-color: #7fa6db; }"
-		"QToolButton:checked { background: #dff3e4; border-color: #34a853; }"
-		"QToolButton:checked:hover { background: #cdebd5; }"
-		"QToolButton#pauseButton:checked { background: #fdebd8; border-color: #f3851e; }"	// paused: orange frame
-		"QToolButton#pauseButton:checked:hover { background: #fbdcbd; }");
+	// (the style sheets: ApplyThemeStyles)
 
 	// Playback menu (also makes the keyboard shortcuts work)
 	QMenu *playMenu = new QMenu(tr("Playback"), this);
@@ -271,8 +404,14 @@ MainWindow::MainWindow(QWidget *parent) :
 	playMenu->addAction(fActGoIn);
 	playMenu->addAction(fActGoOut);
 	playMenu->addSeparator();
+	for (int i = 0; i < 4; i++)
+		playMenu->addAction(fActStep[i]);
+	playMenu->addSeparator();
 	playMenu->addAction(fActLoop);
 	playMenu->addAction(fActClearRegion);
+	playMenu->addSeparator();
+	for (int i = 0; i < 4; i++)
+		playMenu->addAction(fActSpeed[i]);
 	QMenu *viewMenu = new QMenu(tr("View"), this);
 	fViewMenu = viewMenu;
 	viewMenu->addAction(ui->actionZoomIn);
@@ -280,6 +419,17 @@ MainWindow::MainWindow(QWidget *parent) :
 	viewMenu->addAction(ui->actionAutoZoom);
 	viewMenu->addAction(fActFit);
 	viewMenu->addAction(fActZoomSel);
+	viewMenu->addSeparator();
+	fActRulerTime = new QAction(tr("Ruler in Minutes:Seconds"), this);
+	fActRulerTime->setObjectName("actionRulerTime");
+	fActRulerTime->setCheckable(true);
+	fActRulerTime->setChecked(QSettings().value("rulerTime", false).toBool());
+	ui->waveformView->SetRulerTime(fActRulerTime->isChecked());
+	connect(fActRulerTime, &QAction::toggled, this, [this](bool on) {
+		QSettings().setValue("rulerTime", on);
+		ui->waveformView->SetRulerTime(on);
+	});
+	viewMenu->addAction(fActRulerTime);
 	// language of the interface: automatic (the language of Windows) or chosen
 	viewMenu->addSeparator();
 	fInterfaceMenu = viewMenu->addMenu(QString());
@@ -308,18 +458,66 @@ MainWindow::MainWindow(QWidget *parent) :
 			UiLanguage::Apply(a->data().toString()); // every text changes at once
 		});
 	}
-	// the tutorial (F1)
-	fHelpWindow = nullptr;
+	// mouth sets of the user: a folder with one picture per mouth shape
+	fMouthSetsMenu = viewMenu->addMenu(QString());
+	fMouthSetsMenu->setObjectName("menuMouthSets");
+	fActAddMouthSet = fMouthSetsMenu->addAction(QString(), this, &MainWindow::onAddMouthSet);
+	fActAddMouthSet->setObjectName("actionAddMouthSet");
+	fActRemoveMouthSet = fMouthSetsMenu->addAction(QString(), this, [this]() {
+		int i = ui->mouthView->Mouth();
+		if (i < MouthView::kBuiltInSets)
+			return;
+		ui->mouthView->RemoveSet(i);
+		QSettings().setValue("mouthSet", ui->mouthView->Set(ui->mouthView->Mouth()).name);
+	});
+	fActRemoveMouthSet->setObjectName("actionRemoveMouthSet");
+	fMouthSetsMenu->addSeparator();
+	fActMouthTemplate = fMouthSetsMenu->addAction(QString(), this, &MainWindow::onMouthSetTemplate);
+	fActMouthTemplate->setObjectName("actionMouthSetTemplate");
+	fActResetLayout = viewMenu->addAction(QString(), this, [this]() { ResetLayout(); });
+	fActResetLayout->setObjectName("actionResetLayout");
+	// light or dark interface: automatic (like Windows), light or dark
+	fThemeMenu = viewMenu->addMenu(QString());
+	fThemeMenu->setObjectName("menuTheme");
+	QActionGroup *themes = new QActionGroup(this);
+	const char *themeModes[] = { "", "light", "dark" };
+	for (int i = 0; i < 3; i++)
+	{
+		fThemeActions[i] = fThemeMenu->addAction(QString());
+		fThemeActions[i]->setObjectName(QString("actionTheme") + (i == 0 ? "Auto" : i == 1 ? "Light" : "Dark"));
+		fThemeActions[i]->setData(QString(themeModes[i]));
+		fThemeActions[i]->setCheckable(true);
+		fThemeActions[i]->setChecked(Theme::Saved() == themeModes[i]);
+		themes->addAction(fThemeActions[i]);
+		QAction *a = fThemeActions[i];
+		connect(a, &QAction::triggered, this, [this, a]() {
+			Theme::Save(a->data().toString());
+			Theme::Apply(a->data().toString());
+			ApplyThemeStyles();
+		});
+		if (i == 0)
+			fThemeMenu->addSeparator();
+	}
+	// the user guide (F1): the PDF of the interface language, in the web browser
 	fActTutorial = new QAction(this);
 	fActTutorial->setObjectName("actionTutorial");
 	fActTutorial->setShortcut(QKeySequence::HelpContents);
-	connect(fActTutorial, &QAction::triggered, this, [this]() {
-		if (!fHelpWindow)
-			fHelpWindow = new HelpWindow(this);
-		fHelpWindow->ShowChapter();
-	});
+	connect(fActTutorial, &QAction::triggered, this, [this]() { UserGuide::Open(this); });
 	ui->menuHelp->insertAction(ui->actionAbout_Papagayo, fActTutorial);
+	// new versions, on GitHub
+	fUpdateCheck = new UpdateCheck(this, PapagayoVersion());
+	fActCheckUpdates = new QAction(this);
+	fActCheckUpdates->setObjectName("actionCheckUpdates");
+	connect(fActCheckUpdates, &QAction::triggered, this, [this]() { fUpdateCheck->CheckNow(); });
+	ui->menuHelp->insertAction(ui->actionAbout_Papagayo, fActCheckUpdates);
+	fActUpdatesAtStart = new QAction(this);
+	fActUpdatesAtStart->setObjectName("actionUpdatesAtStart");
+	fActUpdatesAtStart->setCheckable(true);
+	connect(fActUpdatesAtStart, &QAction::toggled, this, [](bool on) { UpdateCheck::SetEnabled(on); });
+	connect(ui->menuHelp, &QMenu::aboutToShow, this, [this]() { fActUpdatesAtStart->setChecked(UpdateCheck::Enabled()); });
+	ui->menuHelp->insertAction(ui->actionAbout_Papagayo, fActUpdatesAtStart);
 	ui->menuHelp->insertSeparator(ui->actionAbout_Papagayo);
+	fUpdateCheck->CheckAtStartup();
 	ui->menuBar->insertMenu(ui->menuHelp->menuAction(), viewMenu);
 	ui->menuBar->insertMenu(ui->menuHelp->menuAction(), playMenu);
 
@@ -327,6 +525,11 @@ MainWindow::MainWindow(QWidget *parent) :
 	connect(fActPause, SIGNAL(triggered()), ui->waveformView, SLOT(TogglePause())); // pressed again: resumes
 	connect(fActEnd, SIGNAL(triggered()), ui->waveformView, SLOT(GoToEnd()));
 	connect(fActLoop, SIGNAL(toggled(bool)), ui->waveformView, SLOT(SetLoop(bool)));
+	// switched on by the user (button, menu or L): with a selection, it plays the selection
+	connect(fActLoop, &QAction::triggered, this, [this](bool on) {
+		if (on)
+			ui->waveformView->PlaySelectionLoop();
+	});
 	connect(fActToggle, SIGNAL(triggered()), ui->waveformView, SLOT(TogglePlay()));
 	connect(fActFit, SIGNAL(triggered()), ui->waveformView, SLOT(onZoomFit()));
 	connect(fActZoomSel, SIGNAL(triggered()), ui->waveformView, SLOT(onZoomSelection()));
@@ -338,6 +541,22 @@ MainWindow::MainWindow(QWidget *parent) :
 	fRecentMenu->setObjectName("menuRecent");
 	connect(fRecentMenu, SIGNAL(aboutToShow()), this, SLOT(onRecentMenu()));
 	ui->menuFile->insertMenu(ui->actionSave, fRecentMenu);
+	// at startup, offer to open the last project (can be turned off here)
+	fActOfferLast = new QAction(this);
+	fActOfferLast->setObjectName("actionOfferLastProject");
+	fActOfferLast->setCheckable(true);
+	fActOfferLast->setChecked(QSettings().value("offerLastProject", true).toBool());
+	connect(fActOfferLast, &QAction::toggled, this, [](bool on) { QSettings().setValue("offerLastProject", on); });
+	connect(ui->menuFile, &QMenu::aboutToShow, this, [this]() { // "Don't ask again" may have changed it
+		fActOfferLast->setChecked(QSettings().value("offerLastProject", true).toBool());
+	});
+	ui->menuFile->insertAction(ui->actionSave, fActOfferLast);
+	// new project: choose the song (then the frame rate and the save are asked, as for any song)
+	fActNewProject = new QAction(tr("New Project..."), this);
+	fActNewProject->setObjectName("actionNewProject");
+	fActNewProject->setShortcut(QKeySequence::New);
+	connect(fActNewProject, SIGNAL(triggered()), this, SLOT(onFileNewProject()));
+	ui->menuFile->insertAction(ui->actionOpen, fActNewProject);
 	fActClose = new QAction(tr("Close"), this);
 	fActClose->setObjectName("actionClose");
 	fActClose->setShortcut(QKeySequence::Close);
@@ -397,11 +616,7 @@ MainWindow::MainWindow(QWidget *parent) :
 	}
 	// steel blue frames around the waveform, the mouth, "Current Voice" and
 	// "Voice List" (the default grey ones were hard to see); titles in a darker blue
-	ui->centralWidget->setStyleSheet(
-		"QGroupBox { border: 1px solid #4a78b5; border-radius: 5px; margin-top: 0.9em; padding-top: 6px; }"
-		"QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 9px; padding: 0 4px; color: #2a4f86; }"
-		"QScrollArea#scrollArea { border: 1px solid #4a78b5; border-radius: 3px; }"
-		"QFrame#frame { border: 1px solid #4a78b5; border-radius: 3px; background: white; }");
+	ApplyThemeStyles();
 	ui->fpsEdit->setValidator(new QIntValidator(1, 120));
 
 	connect(ui->actionZoomIn, SIGNAL(triggered()), ui->waveformView, SLOT(onZoomIn()));
@@ -411,8 +626,27 @@ MainWindow::MainWindow(QWidget *parent) :
 	// field), not on every key: typing "40" must not go through 4 fps
 	connect(ui->fpsEdit, SIGNAL(editingFinished()), this, SLOT(onFpsEdited()));
 	connect(ui->waveformView, SIGNAL(frameChanged(int)), ui->mouthView, SLOT(onFrameChanged(int)));
+	// the mouth sets: the 4 built in, then the user's own (View > Mouth Sets); the
+	// chosen one is remembered
+	RebuildMouthList();
+	{
+		QString chosen = QSettings().value("mouthSet").toString();
+		for (int i = 0; i < ui->mouthView->SetCount(); i++)
+			if (ui->mouthView->Set(i).name == chosen)
+				SelectMouthSet(i);
+	}
+	connect(ui->mouthView, &MouthView::setsChanged, this, &MainWindow::RebuildMouthList);
+	connect(ui->comboBox, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
+		QSettings().setValue("mouthSet", ui->mouthView->Set(i).name);
+		UpdateMouthSetActions();
+	});
+	ui->mouthView->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(ui->mouthView, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
+		fMouthSetsMenu->exec(ui->mouthView->mapToGlobal(pos));
+	});
 	connect(ui->waveformView, SIGNAL(documentEdited(QString,QString)), this, SLOT(onDocumentEdited(QString,QString)));
 
+	SetupLayout();
 	RestoreSettings();
 	RetranslateTexts();
 	updateActions();
@@ -422,18 +656,38 @@ MainWindow::MainWindow(QWidget *parent) :
 // called again when the language of the interface changes
 void MainWindow::RetranslateTexts()
 {
+	QTimer::singleShot(0, this, [this]() { UpdateMouthMinimum(); }); // (the texts change the widths)
+	ui->voiceList->setToolTip(tr("Double-click a voice (or F2) to rename it"));
 	// (retranslateUi also puts back the shortcuts of the .ui file: keep ours)
 	ui->actionUndo->setShortcut(QKeySequence()); // replaced by the undo action of the history
 	ui->actionZoomIn->setShortcut(QKeySequence::ZoomIn);
 	ui->actionZoomOut->setShortcut(QKeySequence::ZoomOut);
 	ui->menuEdit->setTitle(tr("Edit"));
 	fAskMoveAction->setText(tr("Ask Before Moving a Phrase"));
+	fActAutoSync->setText(tr("Synchronize With the Sound..."));
+	fActAskAutoSync->setText(tr("Ask Before Synchronizing"));
+	fActIsolateVoice->setText(tr("Isolate the Voice Before Synchronizing"));
+	fActLockSelection->setText(tr("Lock the Phrases of the Selection"));
+	fActUnlockSelection->setText(tr("Unlock the Phrases of the Selection"));
+	fActUnlockAll->setText(tr("Unlock All Phrases"));
+	fActIsolateVoice->setStatusTip(tr("Songs with music: the voice is isolated first, so the words are heard better "
+									  "(it takes a while, only the first time for a song; on the graphics card if possible)."));
+	fActNewProject->setText(tr("New Project..."));
+	fAutoSyncButton->setText(QString::fromUtf8("\u266A  ") + tr("Synchronize With the Sound..."));
+	fAutoSyncButton->setToolTip(tr("Listens to the song and places the phrases, words and mouths where they are heard\n"
+								   "(English, French, Spanish, Italian). With an In/Out selection: only the phrases in it."));
 	fActAutoSave->setText(tr("Auto-Save Every 5 Minutes"));
 	fDictionaryAction->setText(tr("Personal Dictionary..."));
 	fActStart->setText(tr("Go to Start"));
 	fActPause->setText(tr("Pause"));
 	fActEnd->setText(tr("Go to End"));
+	fActStep[0]->setText(tr("Previous Frame"));
+	fActStep[1]->setText(tr("Next Frame"));
+	fActStep[2]->setText(tr("Back One Second"));
+	fActStep[3]->setText(tr("Forward One Second"));
 	fActLoop->setText(tr("Loop Selection"));
+	for (int i = 0; i < 4; i++)
+		fActSpeed[i]->setText(tr("Speed %1").arg(fSpeedChoice->itemText(i)));
 	fActToggle->setText(tr("Play / Pause"));
 	fActFit->setText(tr("Whole Waveform"));
 	fActGoIn->setText(tr("Go to In Point"));
@@ -443,6 +697,7 @@ void MainWindow::RetranslateTexts()
 	fActOpenFolder->setText(tr("Open Project Folder"));
 	fActOpenFolder->setToolTip(tr("Open the folder of the project in the file explorer"));
 	fActZoomSel->setText(tr("Zoom to Selection"));
+	fActRulerTime->setText(tr("Ruler in Minutes:Seconds"));
 	fActZoomSel->setToolTip(tr("Zoom to the In/Out selection (Z)"));
 	fActClearRegion->setText(tr("Clear In/Out Points"));
 	ui->actionAutoZoom->setText(tr("Normal Zoom"));
@@ -454,13 +709,34 @@ void MainWindow::RetranslateTexts()
 	fActEnd->setToolTip(tr("Go to End (End)"));
 	fActLoop->setToolTip(tr("Loop the selection (L)"));
 	fActFit->setToolTip(tr("Whole Waveform"));
-	fSpeedChoice->setToolTip(tr("Playback speed"));
+	fSpeedChoice->setToolTip(tr("Playback speed (keys 1, 2, 3, 4)"));
 	fPlayMenu->setTitle(tr("Playback"));
 	fViewMenu->setTitle(tr("View"));
 	fRecentMenu->setTitle(tr("Open Recent"));
+	fActOfferLast->setText(tr("Offer the Last Project at Startup"));
 	fActClose->setText(tr("Close"));
 	fInterfaceMenu->setTitle(tr("Interface Language"));
-	fActTutorial->setText(tr("Tutorial"));
+	fThemeMenu->setTitle(tr("Theme"));
+	fMouthSetsMenu->setTitle(tr("Mouth Sets"));
+	fActResetLayout->setText(tr("Reset the Layout"));
+	if (fMouthGroup)
+		fMouthGroup->setTitle(tr("Mouth"));
+	if (fMouthDock)
+		fMouthDock->Retranslate();
+	if (fMouthSetLabel)
+		fMouthSetLabel->setText(tr("Mouth set:"));
+	fActAddMouthSet->setText(tr("Add a Mouth Set..."));
+	fActMouthTemplate->setText(tr("Create a Mouth Set Template..."));
+	UpdateMouthSetActions();
+	fThemeActions[0]->setText(tr("Automatic (like Windows)"));
+	fThemeActions[1]->setText(tr("Light"));
+	fThemeActions[2]->setText(tr("Dark"));
+	fActTutorial->setText(tr("User Guide (PDF)"));
+	if (fActCheckUpdates)
+	{
+		fActCheckUpdates->setText(tr("Check for Updates..."));
+		fActUpdatesAtStart->setText(tr("Check for Updates at Startup"));
+	}
 	fAutoLanguageAction->setText(tr("Automatic (%1)").arg(UiLanguage::NativeName(UiLanguage::Effective())));
 	fAutoLanguageAction->setToolTip(tr("The language of Windows"));
 	for (QAction *a : fLanguageActions)
@@ -480,6 +756,244 @@ void MainWindow::RetranslateUndo()
 	fRedoAction->setText(redo.isEmpty() ? tr("&Redo") : tr("&Redo %1").arg(redo));
 }
 
+// the panels of the window: the waveform on the whole width, then the current voice,
+// the voice list and the mouth side by side; the bars between them can be dragged
+// (the sizes are kept; View > Reset the Layout). The frame rate and the mouth set are
+// at the right end of the toolbar.
+void MainWindow::SetupLayout()
+{
+	QWidget *spacer = new QWidget(ui->mainToolBar);
+	spacer->setObjectName("toolbarSpacer");
+	spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	ui->mainToolBar->addWidget(spacer);
+	QWidget *fpsBox = new QWidget(ui->mainToolBar);
+	fpsBox->setObjectName("fpsBox");
+	QHBoxLayout *fpsLayout = new QHBoxLayout(fpsBox);
+	fpsLayout->setContentsMargins(4, 0, 8, 0);
+	fpsLayout->setSpacing(6);
+	ui->fpsEdit->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+	ui->fpsEdit->setFixedWidth(fontMetrics().horizontalAdvance("0000000"));
+	fpsLayout->addWidget(ui->label);
+	fpsLayout->addWidget(ui->fpsEdit);
+	ui->mainToolBar->addWidget(fpsBox);
+
+	// the mouth set, at the top of the voice list
+	fMouthSetLabel = new QLabel(ui->groupBox);
+	fMouthSetLabel->setObjectName("mouthSetLabel");
+	fMouthSetLabel->setBuddy(ui->comboBox);
+	ui->comboBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	ui->comboBox->setMinimumWidth(60);
+	QHBoxLayout *setRow = new QHBoxLayout;
+	setRow->addWidget(fMouthSetLabel);
+	setRow->addWidget(ui->comboBox, 1);
+	ui->verticalLayout_2->insertLayout(0, setRow);
+
+	// the mouth grows with its panel (it keeps its proportions)
+	ui->frame->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	ui->mouthView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	ui->mouthView->setMinimumSize(80, 80);
+	// the spoken text follows the height of its panel (it had a fixed height)
+	ui->voiceText->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	ui->groupBox_2->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+	ui->voiceText->setMinimumHeight(48);
+	ui->voiceList->setMinimumHeight(48);
+	ui->voiceList->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	ui->voiceList->setMaximumWidth(QWIDGETSIZE_MAX);
+	// rename a voice in the list: double-click, F2, or right-click > Rename
+	ui->voiceList->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
+	ui->voiceList->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(ui->voiceList, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
+		QListWidgetItem *item = ui->voiceList->itemAt(pos);
+		if (!item || !fDoc)
+			return;
+		ui->voiceList->setCurrentItem(item);
+		QMenu menu(this);
+		QAction *rename = menu.addAction(tr("Rename"));
+		rename->setShortcut(QKeySequence(Qt::Key_F2));
+		QAction *clone = menu.addAction(ui->cloneVoiceButton->text().remove('&'));
+		QAction *del = menu.addAction(ui->deleteVoiceButton->text().remove('&'));
+		del->setEnabled(ui->deleteVoiceButton->isEnabled());
+		connect(rename, &QAction::triggered, this, [this, item] { ui->voiceList->editItem(item); }, Qt::QueuedConnection);
+		connect(clone, &QAction::triggered, ui->cloneVoiceButton, &QPushButton::click, Qt::QueuedConnection);
+		connect(del, &QAction::triggered, ui->deleteVoiceButton, &QPushButton::click, Qt::QueuedConnection);
+		menu.exec(ui->voiceList->viewport()->mapToGlobal(pos));
+	});
+
+	delete ui->centralWidget->layout(); // (the panels stay: they are children of centralWidget)
+	fBottomSplitter = new QSplitter(Qt::Horizontal);
+	fBottomSplitter->setObjectName("bottomSplitter");
+	fBottomSplitter->addWidget(ui->groupBox_2);	// current voice
+	fBottomSplitter->addWidget(ui->groupBox);	// voice list
+	fMouthGroup = new QGroupBox;					// mouth, in a frame with a title like the others
+	fMouthGroup->setObjectName("mouthGroup");
+	QVBoxLayout *mouthLayout = new QVBoxLayout(fMouthGroup);
+	mouthLayout->setContentsMargins(9, 9, 9, 9);
+	mouthLayout->addWidget(ui->frame);
+	fBottomSplitter->addWidget(fMouthGroup);
+	fMainSplitter = new QSplitter(Qt::Vertical);
+	fMainSplitter->setObjectName("mainSplitter");
+	fMainSplitter->addWidget(ui->scrollArea);
+	fMainSplitter->addWidget(fBottomSplitter);
+	for (QSplitter *s : { fMainSplitter, fBottomSplitter })
+	{
+		s->setChildrenCollapsible(false);
+		s->setHandleWidth(9);
+	}
+	QHBoxLayout *layout = new QHBoxLayout(ui->centralWidget);
+	layout->setContentsMargins(9, 6, 9, 9);
+	layout->addWidget(fMainSplitter);
+	// the mouth can float in its own window
+	fMouthDock = new MouthDock(fMouthGroup, ui->frame, fBottomSplitter, this);
+	QTimer::singleShot(0, this, [this]() { fMouthDock->Restore(); });
+	ResetLayout();
+	QSettings settings;
+	fMainSplitter->restoreState(settings.value("layout/main").toByteArray());
+	fBottomSplitter->restoreState(settings.value("layout/bottom").toByteArray());
+	UpdateMouthMinimum();
+}
+
+// The mouth is never narrower than the Voice List at its smallest: below that, the picture
+// would be too small to read (in its place or in its own window).
+void MainWindow::UpdateMouthMinimum()
+{
+	if (!fMouthGroup || !fMouthDock)
+		return;
+	int width = ui->groupBox->minimumSizeHint().width();
+	fMouthGroup->setMinimumWidth(width);
+	fMouthDock->SetMinimumWidth(width);
+}
+
+void MainWindow::ResetLayout()
+{
+	if (fMouthDock)
+		fMouthDock->Attach();
+	fMainSplitter->setSizes({ 450, 550 });
+	fBottomSplitter->setSizes({ 560, 220, 220 });
+}
+
+// the list of mouth sets under the mouth: the 4 built in (named by the .ui, in the
+// language of the interface), then the sets of the user
+void MainWindow::RebuildMouthList()
+{
+	QTimer::singleShot(0, this, [this]() { UpdateMouthMinimum(); }); // (a longer name widens the list)
+	while (ui->comboBox->count() > MouthView::kBuiltInSets)
+		ui->comboBox->removeItem(ui->comboBox->count() - 1);
+	for (int i = MouthView::kBuiltInSets; i < ui->mouthView->SetCount(); i++)
+		ui->comboBox->addItem(ui->mouthView->Set(i).name);
+	ui->comboBox->setCurrentIndex(ui->mouthView->Mouth());
+	UpdateMouthSetActions();
+}
+
+void MainWindow::SelectMouthSet(int i)
+{
+	ui->comboBox->setCurrentIndex(i);
+	ui->mouthView->onMouthChanged(i);
+	QSettings().setValue("mouthSet", ui->mouthView->Set(i).name);
+	UpdateMouthSetActions();
+}
+
+void MainWindow::UpdateMouthSetActions()
+{
+	if (!fActRemoveMouthSet)
+		return;
+	int i = ui->mouthView->Mouth();
+	bool own = i >= MouthView::kBuiltInSets;
+	fActRemoveMouthSet->setEnabled(own);
+	fActRemoveMouthSet->setText(own ? tr("Remove the Mouth Set \"%1\"").arg(ui->mouthView->Set(i).name)
+									: tr("Remove the Mouth Set"));
+}
+
+void MainWindow::onAddMouthSet()
+{
+	QSettings settings;
+	QString folder = QFileDialog::getExistingDirectory(this, tr("Choose the folder of the mouth set"),
+		settings.value("mouthSetFolder", QDir::homePath()).toString());
+	if (folder.isEmpty())
+		return;
+	settings.setValue("mouthSetFolder", QFileInfo(folder).absolutePath());
+	QHash<QString, QImage> images;
+	QStringList missing;
+	if (!MouthView::LoadFolder(folder, images, &missing))
+	{
+		QStringList all;
+		for (const QString &ph : LipsyncDoc::Phonemes)
+			all << ph;
+		QMessageBox::warning(this, tr("Add a Mouth Set"),
+			tr("The folder \"%1\" must hold one picture (PNG or JPG) for each mouth shape, named:\n%2\n\n"
+			   "Missing: %3\n\nView > Mouth Sets > Create a Mouth Set Template... makes a folder ready to fill.")
+			.arg(QDir::toNativeSeparators(folder), all.join(", "), missing.join(", ")));
+		return;
+	}
+	int i = ui->mouthView->AddSet(folder);
+	if (i >= 0)
+		SelectMouthSet(i);
+}
+
+void MainWindow::onMouthSetTemplate()
+{
+	QSettings settings;
+	QString parent = QFileDialog::getExistingDirectory(this, tr("Where to create the template folder"),
+		settings.value("mouthSetFolder", QDir::homePath()).toString());
+	if (parent.isEmpty())
+		return;
+	settings.setValue("mouthSetFolder", parent);
+	QString base = QDir(parent).filePath(tr("My Mouths")), folder = base;
+	for (int k = 2; QFileInfo::exists(folder); k++)
+		folder = QString("%1 %2").arg(base).arg(k);
+	MouthView::WriteTemplate(folder);
+	QMessageBox::information(this, tr("Create a Mouth Set Template"),
+		tr("The folder \"%1\" holds the 10 mouth shapes of \"Mouth 1\" and a guide (README.txt).\n\n"
+		   "Replace the pictures with your own drawings, keeping their names, then choose the folder in "
+		   "View > Mouth Sets > Add a Mouth Set...").arg(QDir::toNativeSeparators(folder)));
+	if (!qEnvironmentVariableIsSet("PAPAGAYO_NO_BROWSER")) // (for the tests)
+		QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+}
+
+// the colors of the frames, the toolbar and the Synchronize button, for the light or the
+// dark interface (View > Theme)
+void MainWindow::ApplyThemeStyles()
+{
+	QTimer::singleShot(0, this, [this]() { UpdateMouthMinimum(); });
+	if (fDoc)
+		UpdateLockedHighlight();
+	bool dark = Theme::IsDark();
+	fStylesDark = dark;
+	QString frame = dark ? "#5b8ac8" : "#4a78b5", title = dark ? "#9cc0f0" : "#2a4f86";
+	// steel blue frames around the waveform, the mouth, "Current Voice" and
+	// "Voice List" (the default grey ones were hard to see); titles in a darker blue
+	// (the mouth drawings are black lines: their frame stays white)
+	ui->centralWidget->setStyleSheet(QString(
+		"QGroupBox { border: 1px solid %1; border-radius: 5px; margin-top: 0.9em; padding-top: 6px; }"
+		"QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 9px; padding: 0 4px; color: %2; }"
+		"QScrollArea#scrollArea { border: 1px solid %1; border-radius: 3px; }"
+		"QFrame#frame { border: 1px solid %1; border-radius: 3px; background: white; }").arg(frame, title));
+	fAutoSyncButton->setStyleSheet(QString("QPushButton#autoSyncButton { font-weight: bold; color: %1; }"
+										   "QPushButton#autoSyncButton:disabled { color: %2; }")
+								   .arg(dark ? "#9cc0f0" : "#1d3f73", dark ? "#6a7280" : "#9aa5b5"));
+	// visible vertical lines between the groups of buttons (the default style
+	// draws them very faintly, or not at all on Windows 11), and a clear green
+	// frame around a button that is switched on (Loop); every button keeps the same
+	// size in all states, so that switching Loop on or off does not shift the others
+	QStringList c = dark
+		? QStringList{ "#6a6a70", "#3a4656", "#5b7aa6", "#2e4766", "#6f9ad6", "#24452e", "#4cbf6b", "#2c5537", "#553a20", "#f3851e", "#66462a" }
+		: QStringList{ "#a8a8a8", "#e8f0fb", "#a9c4e8", "#d4e3f7", "#7fa6db", "#dff3e4", "#34a853", "#cdebd5", "#fdebd8", "#f3851e", "#fbdcbd" };
+	ui->mainToolBar->setStyleSheet(QString(
+		"QToolBar::separator { background: %1; width: 1px; margin: 5px 7px; }"
+		"QToolButton { border: 1px solid transparent; border-radius: 3px; padding: 2px; background: transparent; }"
+		"QToolButton:hover { background: %2; border-color: %3; }"
+		"QToolButton:pressed { background: %4; border-color: %5; }"
+		"QToolButton:checked { background: %6; border-color: %7; }"
+		"QToolButton:checked:hover { background: %8; }"
+		"QToolButton#pauseButton:checked { background: %9; border-color: %10; }"	// paused: orange frame
+		"QToolButton#pauseButton:checked:hover { background: %11; }")
+		.arg(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]).arg(c[9], c[10]));
+	if (fMouthDock)
+		fMouthDock->Retranslate();
+	ui->waveformView->update();
+	if (fMiniTimeline)
+		fMiniTimeline->update();
+}
+
 void MainWindow::changeEvent(QEvent *event)
 {
 	if (event->type() == QEvent::LanguageChange)
@@ -487,6 +1001,10 @@ void MainWindow::changeEvent(QEvent *event)
 		ui->retranslateUi(this);
 		RetranslateTexts();
 	}
+	// Windows switched between light and dark (automatic theme)
+	if ((event->type() == QEvent::PaletteChange || event->type() == QEvent::ThemeChange) && fAutoSyncButton
+		&& Theme::IsDark() != fStylesDark)
+		ApplyThemeStyles();
 	QMainWindow::changeEvent(event);
 }
 
@@ -608,7 +1126,62 @@ void MainWindow::OpenFile(QString filePath)
 		fDefaultFps = fDoc->Fps(); // proposed again for the next new project
 		// then save the new project right away (next to the song, same name, by default)
 		SaveAsDialog(tr("Save the New Project"));
+		// and the lyrics, from a text file
+		if (fDoc && fDoc->fCurrentVoice && fDoc->fCurrentVoice->fText.trimmed().isEmpty())
+			AskOpenLyrics();
 	}
+}
+
+// After a new project: the lyrics can come from a text file (one phrase per line), into the voice.
+void MainWindow::AskOpenLyrics()
+{
+	QMessageBox box(QMessageBox::Question, tr("New Project"),
+					tr("Open a lyrics file (.txt) for this song?\n\nIts text goes into the voice, one phrase per line."),
+					QMessageBox::Yes | QMessageBox::No, this);
+	box.setObjectName("lyricsQuestion");
+	box.setDefaultButton(QMessageBox::Yes);
+	box.exec();
+	if (box.clickedButton() != box.button(QMessageBox::Yes) || !fDoc || !fDoc->fCurrentVoice)
+		return;
+	OpenLyricsFile();
+}
+
+// A text file of lyrics (one phrase per line) into the current voice.
+void MainWindow::OpenLyricsFile()
+{
+	if (!fDoc || !fDoc->fCurrentVoice)
+		return;
+	QString folder = QFileInfo(fDoc->AudioPath()).absolutePath();
+	QString path = QFileDialog::getOpenFileName(this, tr("Open the Lyrics"), folder, tr("Text files (*.txt);;All files (*)"));
+	if (path.isEmpty())
+		return;
+	QFile file(path);
+	if (!file.open(QIODevice::ReadOnly))
+	{
+		QMessageBox::warning(this, tr("Papagayo"), tr("Error opening file:\n%1").arg(QFileInfo(path).fileName()));
+		return;
+	}
+	QString text = LipsyncDoc::DecodeText(file.readAll()); // (UTF-8, or the older 8-bit files)
+	if (text.startsWith(QChar(0xFEFF)))
+		text.remove(0, 1);
+	text.replace("\r\n", "\n").replace('\r', '\n');
+	QStringList lost = LockedPhrasesLost(text.trimmed());
+	QString noRoom = NoRoomFor(text.trimmed());
+	if (lost.isEmpty() && !noRoom.isEmpty())
+	{
+		QMessageBox::information(this, tr("Open the Lyrics"),
+								 tr("No room in the timeline for this phrase: make room first "
+									"(move or shorten the phrases next to it).") + "\n\u201c" + noRoom + "\u201d");
+		return;
+	}
+	if (!lost.isEmpty())
+	{
+		QMessageBox::information(this, tr("Open the Lyrics"),
+								 tr("These lyrics would remove or change locked phrases (%1).\n"
+									"Unlock them first: right-click on the phrase, or Unlock All Phrases.").arg(lost.size()));
+		return;
+	}
+	ui->voiceText->setPlainText(text.trimmed()); // (broken down into phrases, one undo step)
 }
 
 // Frame rate of a new project, with the usual choices. Returns 0 if cancelled.
@@ -723,6 +1296,13 @@ void MainWindow::SaveSettings()
 
 	settings.setValue("MainWindow/geometry", saveGeometry());
 	settings.setValue("MainWindow/windowState", saveState());
+	if (fMouthDock)
+		fMouthDock->Save();
+	if (fMainSplitter)
+	{
+		settings.setValue("layout/main", fMainSplitter->saveState());
+		settings.setValue("layout/bottom", fBottomSplitter->saveState());
+	}
 	settings.setValue("defaultFps", fDefaultFps);
 	settings.setValue("defaultLanguage", fDefaultLanguage);
 }
@@ -787,6 +1367,7 @@ void MainWindow::dropEvent(QDropEvent *event)
 
 void MainWindow::updateActions()
 {
+	UpdateLockedHighlight();
 	ShowCurrentVoiceLanguage();
 	if (fDoc)
 	{
@@ -799,6 +1380,8 @@ void MainWindow::updateActions()
 		ui->actionAutoZoom->setEnabled(true);
 		fActStart->setEnabled(true);
 		fActEnd->setEnabled(true);
+		for (QAction *a : fActStep)
+			a->setEnabled(true);
 		onPlayStateChanged();
 		fActToggle->setEnabled(true);
 		fActLoop->setEnabled(true);
@@ -810,17 +1393,35 @@ void MainWindow::updateActions()
 		fActClose->setEnabled(true);
 		fActClearRegion->setEnabled(fDoc->fInFrame >= 0 || fDoc->fOutFrame >= 0);
 		fSpeedChoice->setEnabled(true);
+		for (QAction *a : fActSpeed)
+			a->setEnabled(true);
 
 		ui->voiceName->setEnabled(true);
 		ui->voiceText->setEnabled(true);
 		ui->languageChoice->setEnabled(fDoc->fCurrentVoice != NULL);
 		ui->breakdownButton->setEnabled(fDoc->fCurrentVoice && !fDoc->fCurrentVoice->fText.isEmpty());
+		{
+			bool canSync = fDoc->fCurrentVoice && !fDoc->fCurrentVoice->fText.trimmed().isEmpty() && fDoc->GetAudioExtractor()
+						   && AutoSync::Supported(fDoc->fCurrentVoice->fLanguage);
+			// locked phrases: no more synchronization (unlock them, or Breakdown removes the padlocks)
+			bool locked = fDoc->fCurrentVoice && fDoc->fCurrentVoice->HasLockedPhrase();
+			fAutoSyncButton->setEnabled(canSync && !locked);
+			fActAutoSync->setEnabled(canSync && !locked);
+			fAutoSyncButton->setToolTip(locked ? tr("Some phrases are locked: synchronization is no longer possible.\n"
+													"Unlock them (right-click on a phrase, or Edit menu), or use Breakdown.")
+											   : tr("Listens to the song and places the phrases, words and mouths where they are heard\n"
+													"(English, French, Spanish, Italian). With an In/Out selection: only the phrases in it."));
+			fActLockSelection->setEnabled(ui->waveformView->CanLock() && ui->waveformView->SelectionHasPhrase());
+			fActUnlockSelection->setEnabled(ui->waveformView->SelectionHasLocked());
+			fActUnlockAll->setEnabled(locked);
+		}
 		ui->exportChoice->setEnabled(true);
 		ui->exportButton->setEnabled(fDoc->fCurrentVoice && !fDoc->fCurrentVoice->fText.isEmpty());
 		ui->fpsEdit->setEnabled(true);
 		ui->voiceList->setEnabled(true);
 		ui->newVoiceButton->setEnabled(true);
 		ui->deleteVoiceButton->setEnabled(fDoc->fCurrentVoice && fDoc->fVoices.size() > 1);
+		ui->cloneVoiceButton->setEnabled(fDoc->fCurrentVoice != NULL);
 	}
 	else
 	{
@@ -833,6 +1434,8 @@ void MainWindow::updateActions()
 		ui->actionAutoZoom->setEnabled(false);
 		fActStart->setEnabled(false);
 		fActEnd->setEnabled(false);
+		for (QAction *a : fActStep)
+			a->setEnabled(false);
 		fActPause->setEnabled(false);
 		fActToggle->setEnabled(false);
 		fActLoop->setEnabled(false);
@@ -844,17 +1447,22 @@ void MainWindow::updateActions()
 		fActClose->setEnabled(false);
 		fActClearRegion->setEnabled(false);
 		fSpeedChoice->setEnabled(false);
+		for (QAction *a : fActSpeed)
+			a->setEnabled(false);
 
 		ui->voiceName->setEnabled(false);
 		ui->voiceText->setEnabled(false);
 		ui->languageChoice->setEnabled(false);
 		ui->breakdownButton->setEnabled(false);
+		fAutoSyncButton->setEnabled(false);
+		fActAutoSync->setEnabled(false);
 		ui->exportChoice->setEnabled(false);
 		ui->exportButton->setEnabled(false);
 		ui->fpsEdit->setEnabled(false);
 		ui->voiceList->setEnabled(false);
 		ui->newVoiceButton->setEnabled(false);
 		ui->deleteVoiceButton->setEnabled(false);
+		ui->cloneVoiceButton->setEnabled(false);
 	}
 }
 
@@ -866,7 +1474,7 @@ void MainWindow::onHelpAboutPapagayo()
 			"<br><font size=-1>%9</font>"
 			"<br><font size=-1><a href=\"http://www.gnu.org/licenses/gpl.html\">%2</a></font>"
 			"<br><br><img src=\":/images/images/papagayo.png\"><br>"
-			"<br>%3<br>%4"
+			"<br>%3<br>%4<br>%10"
 			"<br><font size=-1>%5</font>"
 			"<br><font size=-1>%6</font>"
 			"<br><font size=-1>%7</font>"
@@ -874,11 +1482,14 @@ void MainWindow::onHelpAboutPapagayo()
 		.arg(tr("Version: %1").arg(PapagayoVersion()), tr("License: GPLv3"),
 			 tr("A lip-sync tool for use with %1").arg("<a href=\"http://anime.smithmicro.com/\">Anime Studio Pro</a>"),
 			 tr("(formerly %1)").arg("<a href=\"http://www.lostmarble.com\">Lost Marble's Moho</a>"),
-			 tr("This software uses the Carnegie Mellon %1").arg("<a href=\"http://www.speech.cs.cmu.edu/cgi-bin/cmudict\">Pronouncing Dictionary</a>"),
-			 tr("Spanish pronunciation code provided by %1").arg("<a href=\"http://www-personal.monash.edu.au/~myless/catnap/index.html\">Myles Strous</a>"),
+			 tr("English pronunciation: the Carnegie Mellon %1").arg("<a href=\"http://www.speech.cs.cmu.edu/cgi-bin/cmudict\">Pronouncing Dictionary</a>"),
 			 tr("3D mouth shapes provided by %1").arg("<a href=\"http://www.garycmartin.com\">Gary C. Martin</a>"),
-			 tr("Some icons provided by %1").arg("<a href=\"http://glyphicons.com\">GLYPHICONS.com</a>"))
-		.arg(tr("Version %1: %2").arg(PapagayoVersion(), QString::fromUtf8("St\u00e9phan Lemaire")) + " &copy; 2026");
+			 tr("Automatic synchronization: %1").arg("<a href=\"https://alphacephei.com/vosk/\">Vosk</a> (Alpha Cephei)"),
+			 tr("Voice isolation: the %1 model and %2")
+				 .arg("<a href=\"https://github.com/Anjok07/ultimatevocalremovergui\">Kim Vocal 2 (Ultimate Vocal Remover)</a>",
+					  "<a href=\"https://onnxruntime.ai\">ONNX Runtime</a>"))
+		.arg(tr("Version %1: %2").arg(PapagayoVersion(), QString::fromUtf8("St\u00e9phan Lemaire")) + " &copy; 2026")
+		.arg(tr("and with %1, which opens its .pgo files directly").arg("<a href=\"https://xlights.org\">xLights</a>"));
 
 	QMessageBox::about(this, tr("About Papagayo"), msg);
 }
@@ -899,6 +1510,20 @@ void MainWindow::onFileOpen()
 	settings.setValue("default_dir", info.dir().absolutePath());
 
 	OpenFile(filePath);
+}
+
+void MainWindow::onFileNewProject()
+{
+	if (!IsOKToCloseDocument())
+		return;
+	QSettings settings;
+	QString filePath = QFileDialog::getOpenFileName(this, tr("New Project: Choose the Song"),
+													settings.value("default_dir", "").toString(),
+													tr("Audio files (*.wav *.aif *.aiff *.mp3)"));
+	if (filePath.isEmpty())
+		return;
+	settings.setValue("default_dir", QFileInfo(filePath).dir().absolutePath());
+	OpenFile(filePath); // asks the frame rate, then offers to save the project
 }
 
 void MainWindow::onFileSave()
@@ -1107,11 +1732,145 @@ void MainWindow::onNewVoice()
 	}
 	PushUndo(before, tr("New Voice"));
 	updateActions();
+	ShowCurrentVoice();
+	AskNewVoiceText();
+	ShowCurrentVoice(); // (the new voice, with its text, is the one on screen)
+}
+
+// The current voice everywhere: selected in the list, its name, text and language, its waveform
+// and mouths.
+void MainWindow::ShowCurrentVoice()
+{
+	if (!fDoc || !fDoc->fCurrentVoice)
+		return;
+	RebuildVoiceList();
+	if (QListWidgetItem *item = ui->voiceList->currentItem())
+		ui->voiceList->scrollToItem(item);
+	fApplyingUndo = true; // (showing is not an edit)
+	if (ui->voiceName->text() != fDoc->fCurrentVoice->fName)
+		ui->voiceName->setText(fDoc->fCurrentVoice->fName);
+	if (ui->voiceText->toPlainText() != fDoc->fCurrentVoice->fText)
+	{
+		fEnableAutoBreakdown = false;
+		ui->voiceText->setPlainText(fDoc->fCurrentVoice->fText);
+		fEnableAutoBreakdown = true;
+	}
+	fApplyingUndo = false;
+	ShowCurrentVoiceLanguage();
+	ui->waveformView->update();
+	ui->mouthView->update();
+	updateActions();
+}
+
+// A copy of the current voice: text, phrases, words, mouths, their places, language and padlocks.
+void MainWindow::onCloneVoice()
+{
+	if (!fDoc || !fDoc->fCurrentVoice)
+		return;
+	QString before = fDoc->SaveState();
+	LipsyncVoice *source = fDoc->fCurrentVoice;
+	QString saved;
+	{
+		QTextStream out(&saved);
+		source->Save(out);
+	}
+	QTextStream in(&saved);
+	LipsyncVoice *copy = new LipsyncVoice(QString());
+	copy->Open(in);
+	copy->fName = tr("%1 (copy)").arg(source->fName);
+	copy->fLanguage = source->fLanguage;
+	copy->fSynchronized = source->fSynchronized;
+	for (int p = 0; p < copy->fPhrases.size() && p < source->fPhrases.size(); p++)
+	{
+		copy->fPhrases[p]->fLocked = source->fPhrases[p]->fLocked;
+		for (int w = 0; w < copy->fPhrases[p]->fWords.size() && w < source->fPhrases[p]->fWords.size(); w++)
+		{
+			copy->fPhrases[p]->fWords[w]->fAutoGuessed = source->fPhrases[p]->fWords[w]->fAutoGuessed;
+			copy->fPhrases[p]->fWords[w]->fEdited = source->fPhrases[p]->fWords[w]->fEdited;
+		}
+	}
+	fDoc->fVoices.insert(fDoc->fVoices.indexOf(source) + 1, copy); // (right after it in the list)
+	fDoc->fCurrentVoice = copy;
+	fDoc->fDirty = true;
+	ShowCurrentVoice();
+	PushUndo(before, tr("Clone Voice"));
+	updateActions();
+}
+
+// The text of a new voice: from a lyrics file, or the same as another voice (often the same
+// words, sung by a second character), or nothing for now.
+void MainWindow::AskNewVoiceText()
+{
+	if (!fDoc || !fDoc->fCurrentVoice)
+		return;
+	QList<LipsyncVoice *> withText;
+	for (LipsyncVoice *v : fDoc->fVoices)
+		if (v != fDoc->fCurrentVoice && !v->fText.trimmed().isEmpty())
+			withText << v;
+
+	QDialog dlg(this);
+	dlg.setObjectName("newVoiceTextDialog");
+	dlg.setWindowTitle(tr("New Voice"));
+	QVBoxLayout *layout = new QVBoxLayout(&dlg);
+	layout->addWidget(new QLabel(tr("The text of the new voice \"%1\":").arg(fDoc->fCurrentVoice->fName)));
+	QRadioButton *fromFile = new QRadioButton(tr("Open a lyrics file (.txt)..."));
+	fromFile->setObjectName("fromFileChoice");
+	QRadioButton *fromVoice = new QRadioButton(tr("Copy the text of the voice:"));
+	fromVoice->setObjectName("fromVoiceChoice");
+	QComboBox *voices = new QComboBox;
+	voices->setObjectName("sourceVoiceCombo");
+	for (LipsyncVoice *v : withText)
+		voices->addItem(v->fName);
+	QRadioButton *empty = new QRadioButton(tr("Leave it empty (type it later)"));
+	empty->setObjectName("emptyChoice");
+	QHBoxLayout *copyRow = new QHBoxLayout;
+	copyRow->addWidget(fromVoice);
+	copyRow->addWidget(voices, 1);
+	layout->addWidget(fromFile);
+	layout->addLayout(copyRow);
+	layout->addWidget(empty);
+	if (withText.isEmpty())
+	{ // (no other voice has text yet)
+		fromVoice->setEnabled(false);
+		voices->setEnabled(false);
+		voices->addItem(tr("(no voice has text yet)"));
+	}
+	fromFile->setChecked(true);
+	connect(voices, QOverload<int>::of(&QComboBox::activated), fromVoice, [fromVoice]() { fromVoice->setChecked(true); });
+	QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+	connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+	connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+	layout->addWidget(buttons);
+	if (dlg.exec() != QDialog::Accepted || empty->isChecked())
+		return;
+	if (fromFile->isChecked())
+		OpenLyricsFile();
+	else if (fromVoice->isChecked() && voices->currentIndex() >= 0 && voices->currentIndex() < withText.size())
+	{
+		LipsyncVoice *source = withText.at(voices->currentIndex());
+		// the same text in the same language (the breakdown uses it)
+		if (source->fLanguage != fDoc->fCurrentVoice->fLanguage)
+		{
+			LipsyncDoc::LoadDictionaries();
+			fDoc->fCurrentVoice->fLanguage = source->fLanguage;
+			ShowCurrentVoiceLanguage();
+		}
+		ui->voiceText->setPlainText(source->fText); // (broken down into phrases, one undo step)
+	}
 }
 
 void MainWindow::onDeleteVoice()
 {
 	if (!fDoc || fDoc->fVoices.size() < 2 || fDoc->fCurrentVoice == NULL)
+		return;
+	QMessageBox box(QMessageBox::Question, tr("Delete Voice"),
+					tr("Delete the voice \"%1\", with its text, phrases, words and mouths?\n\n(Ctrl+Z brings it back.)")
+						.arg(fDoc->fCurrentVoice->fName),
+					QMessageBox::Yes | QMessageBox::No, this);
+	box.setObjectName("deleteVoiceQuestion");
+	box.setDefaultButton(QMessageBox::No);
+	box.exec();
+	if (box.clickedButton() != box.button(QMessageBox::Yes))
 		return;
 
 	QString before = fDoc->SaveState();
@@ -1167,11 +1926,18 @@ void MainWindow::onVoiceItemChanged(QListWidgetItem *item)
 	int id = ui->voiceList->row(item);
 	if (id >= 0 && id < fDoc->fVoices.size())
 	{
+		if (item->text().trimmed().isEmpty())
+		{ // a voice keeps a name
+			fRebuildingList = true;
+			item->setText(fDoc->fVoices[id]->fName);
+			fRebuildingList = false;
+			return;
+		}
 		QString before = fDoc->SaveState();
 		fDoc->fCurrentVoice = fDoc->fVoices[id];
 		if (fDoc->fCurrentVoice)
 		{
-			fDoc->fCurrentVoice->fName = item->text();
+			fDoc->fCurrentVoice->fName = item->text().trimmed();
 			fApplyingUndo = true;
 			ui->voiceName->setText(fDoc->fCurrentVoice->fName);
 			fApplyingUndo = false;
@@ -1191,16 +1957,234 @@ void MainWindow::onVoiceNameChanged()
 	PushUndo(before, tr("Rename Voice"), kMergeName + fDoc->fVoices.indexOf(fDoc->fCurrentVoice));
 }
 
+// The lines of a spoken text, as RunBreakdown makes phrases of them
+// (a space after punctuation, blank lines left out).
+QStringList MainWindow::SpokenLines(const QString &newText) const
+{
+	QString text = newText;
+	const QString punctuation = ".,!?;";
+	for (int i = text.length() - 2; i >= 0; i--)
+		if (punctuation.contains(text[i]) && !text[i + 1].isSpace())
+			text.insert(i + 1, ' ');
+	QStringList lines;
+	for (const QString &line : text.split('\n', Qt::SkipEmptyParts))
+		if (!line.trimmed().isEmpty())
+			lines << line.trimmed();
+	return lines;
+}
+
+// For each line, the phrase of the current voice that RunBreakdown would keep
+// for it (same text, same order), or -1 for a line that becomes a new phrase.
+QList<int> MainWindow::MatchLines(const QStringList &lines) const
+{
+	QList<int> match;
+	if (!fDoc || !fDoc->fCurrentVoice)
+		return match;
+	const QList<LipsyncPhrase *> &phrases = fDoc->fCurrentVoice->fPhrases;
+	int searchFrom = 0;
+	for (const QString &line : lines)
+	{
+		int found = -1;
+		for (int k = searchFrom; k < phrases.size(); k++)
+			if (phrases[k]->fText.simplified() == line.simplified() && !phrases[k]->fWords.isEmpty())
+			{
+				found = k;
+				searchFrom = k + 1;
+				break;
+			}
+		match << found;
+	}
+	return match;
+}
+
+// The locked phrases that a new spoken text would destroy (deleted, or changed:
+// a changed line is broken down again as a new phrase, without its padlock).
+QStringList MainWindow::LockedPhrasesLost(const QString &newText) const
+{
+	QStringList lost;
+	if (!fDoc || !fDoc->fCurrentVoice || !fDoc->fCurrentVoice->HasLockedPhrase())
+		return lost;
+	const QList<LipsyncPhrase *> &phrases = fDoc->fCurrentVoice->fPhrases;
+	QList<int> match = MatchLines(SpokenLines(newText));
+	for (int k = 0; k < phrases.size(); k++)
+		if (phrases[k]->fLocked && !match.contains(k))
+			lost << phrases[k]->fText;
+	return lost;
+}
+
+int MainWindow::AudioFrames() const
+{
+	int32 duration = fDoc->Fps() * 10;
+	if (fDoc->GetAudioExtractor())
+		duration = PG_ROUND(fDoc->GetAudioExtractor()->Duration() * fDoc->Fps());
+	return duration;
+}
+
+// Once the voice is synchronized with the sound, a new (or changed) line must
+// fit in the free space of the timeline between the phrases that stay: at
+// least one frame per word and two per phrase. Returns the first line that
+// does not fit (empty if all fit). Before synchronization the phrases are only
+// spread evenly over the sound, so there is no rule.
+QString MainWindow::NoRoomFor(const QString &newText) const
+{
+	if (!fDoc || !fDoc->fCurrentVoice || !fDoc->fCurrentVoice->fSynchronized)
+		return QString();
+	const QList<LipsyncPhrase *> &phrases = fDoc->fCurrentVoice->fPhrases;
+	QStringList lines = SpokenLines(newText);
+	QList<int> match = MatchLines(lines);
+	if (!match.isEmpty() && !match.contains(-1))
+		return QString();
+	bool anyKept = false;
+	for (int m : match)
+		anyKept = anyKept || m >= 0;
+	if (!anyKept) // everything new: spread over the whole sound, as before
+		return QString();
+
+	int audio = AudioFrames();
+	int i = 0;
+	while (i < lines.size())
+	{
+		if (match[i] >= 0)
+		{
+			i++;
+			continue;
+		}
+		int j = i;
+		int needed = 0;
+		while (j < lines.size() && match[j] < 0)
+		{
+			int words = 0;
+			for (const QString &w : lines[j].split(' ', Qt::SkipEmptyParts))
+				for (const QChar &c : w)
+					if (c.isLetterOrNumber())
+					{
+						words++;
+						break;
+					}
+			if (words > 0)
+				needed += qMax(2, words);
+			j++;
+		}
+		int gapStart = (i > 0) ? phrases[match[i - 1]]->fEndFrame + 1 : 0;
+		int gapEnd = (j < lines.size()) ? phrases[match[j]]->fStartFrame - 1 : qMax(audio, gapStart);
+		if (needed > 0 && gapEnd - gapStart + 1 < needed)
+			return lines[i];
+		i = j;
+	}
+	return QString();
+}
+
+// Put the spoken text back as it was and say why.
+void MainWindow::RefuseTextEdit(const QString &message, const QString &line)
+{
+	QTextCursor cursor = ui->voiceText->textCursor();
+	int position = cursor.position();
+	int scroll = ui->voiceText->verticalScrollBar()->value();
+	fApplyingUndo = true; // not an edit
+	fEnableAutoBreakdown = false;
+	ui->voiceText->setPlainText(fDoc->fCurrentVoice->fText);
+	fEnableAutoBreakdown = true;
+	fApplyingUndo = false;
+	QTextCursor restored = ui->voiceText->textCursor();
+	restored.setPosition(qMin(position, ui->voiceText->toPlainText().length()));
+	ui->voiceText->setTextCursor(restored);
+	ui->voiceText->verticalScrollBar()->setValue(scroll);
+	UpdateLockedHighlight();
+
+	QApplication::beep();
+	QString full = line.isEmpty() ? message : message + "\n\u201c" + line + "\u201d";
+	QPoint at = ui->voiceText->viewport()->mapToGlobal(ui->voiceText->cursorRect().bottomLeft());
+	QToolTip::showText(at, full, ui->voiceText, QRect(), 5000);
+	statusBar()->showMessage(message, 8000);
+}
+
+// The lines of locked phrases are highlighted in red in the spoken text,
+// like the phrases in the timeline.
+void MainWindow::UpdateLockedHighlight()
+{
+	QList<QTextEdit::ExtraSelection> marks;
+	if (fDoc && fDoc->fCurrentVoice && fDoc->fCurrentVoice->HasLockedPhrase())
+	{
+		const QList<LipsyncPhrase *> &phrases = fDoc->fCurrentVoice->fPhrases;
+		bool dark = Theme::IsDark();
+		QTextCharFormat format;
+		format.setBackground(dark ? QColor(112, 40, 40) : QColor(245, 172, 172));
+		format.setForeground(dark ? QColor(255, 225, 225) : QColor(90, 0, 0));
+		int searchFrom = 0;
+		for (QTextBlock block = ui->voiceText->document()->begin(); block.isValid(); block = block.next())
+		{
+			QStringList one = SpokenLines(block.text());
+			if (one.size() != 1)
+				continue;
+			for (int k = searchFrom; k < phrases.size(); k++)
+				if (phrases[k]->fText.simplified() == one.first().simplified() && !phrases[k]->fWords.isEmpty())
+				{
+					searchFrom = k + 1;
+					if (phrases[k]->fLocked)
+					{ // the words only, not the blank space around them
+						QString text = block.text();
+						int first = 0, last = text.length();
+						while (first < last && text[first].isSpace())
+							first++;
+						while (last > first && text[last - 1].isSpace())
+							last--;
+						QTextEdit::ExtraSelection mark;
+						mark.format = format;
+						mark.cursor = QTextCursor(block);
+						mark.cursor.setPosition(block.position() + first);
+						mark.cursor.setPosition(block.position() + last, QTextCursor::KeepAnchor);
+						marks << mark;
+					}
+					break;
+				}
+		}
+	}
+	ui->voiceText->setExtraSelections(marks);
+}
+
 void MainWindow::onVoiceTextChanged()
 {
 	if (!fDoc || !fDoc->fCurrentVoice || fApplyingUndo)
 		return;
 
+	// a locked phrase cannot be deleted or changed from the spoken text
+	QString newText = ui->voiceText->toPlainText();
+	QStringList lost = LockedPhrasesLost(newText);
+	if (!lost.isEmpty())
+	{
+		RefuseTextEdit(tr("This phrase is locked: unlock it before changing or deleting it."), lost.first());
+		return;
+	}
+	// nor can a line be added where the timeline has no room for it
+	if (fEnableAutoBreakdown)
+	{
+		QString line = NoRoomFor(newText);
+		if (!line.isEmpty())
+		{
+			RefuseTextEdit(tr("No room in the timeline for this phrase: make room first "
+							  "(move or shorten the phrases next to it)."), line);
+			return;
+		}
+	}
+
 	QString before = fDoc->SaveState();
-	fDoc->fCurrentVoice->fText = ui->voiceText->toPlainText();
+	// a phrase deleted is its own undo step (Ctrl+Z gives it back first, with its timing);
+	// the typing around it merges into one step, as before
+	bool phraseDeleted = SpokenLines(newText).size() < SpokenLines(fDoc->fCurrentVoice->fText).size();
+	fDoc->fCurrentVoice->fText = newText;
 	if (fEnableAutoBreakdown)
 		DoBreakdown(true); // only the lines that changed are broken down again: hand-made timing is kept
-	PushUndo(before, tr("Edit Text"), kMergeText + fDoc->fVoices.indexOf(fDoc->fCurrentVoice));
+	static int serial = 0;
+	static int textMerge = -1;
+	static bool afterDelete = false;
+	int voiceIndex = fDoc->fVoices.indexOf(fDoc->fCurrentVoice) % 100;
+	if (phraseDeleted || afterDelete || fTextBreak || textMerge < 0 || textMerge % 100 != voiceIndex)
+		textMerge = kMergeTextNew + 100 * (++serial % 1000) + voiceIndex;
+	afterDelete = phraseDeleted;
+	fPushingText = true;
+	PushUndo(before, tr("Edit Text"), textMerge);
+	fPushingText = false;
+	fTextBreak = false;
 	updateActions();
 }
 
@@ -1213,16 +2197,18 @@ void MainWindow::onBreakdown()
 	// that would throw away existing timing.
 	if (!fDoc->fCurrentVoice->fPhrases.isEmpty())
 	{
-		int res = QMessageBox::question(this, tr("Papagayo"),
-				tr("This will recompute the breakdown and timing of the whole voice.\n"
-				   "Any timing adjusted by hand will be lost. Continue?"),
-				QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+		QString text = tr("This will recompute the breakdown and timing of the whole voice.\n"
+						  "Any timing adjusted by hand will be lost. Continue?");
+		if (fDoc->fCurrentVoice->HasLockedPhrase())
+			text += "\n\n" + tr("The padlocks of the phrases are removed too.");
+		int res = QMessageBox::question(this, tr("Papagayo"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
 		if (res != QMessageBox::Yes)
 			return;
 	}
 	QString before = fDoc->SaveState();
 	DoBreakdown(false);
 	PushUndo(before, tr("Breakdown"));
+	updateActions(); // (no more padlocks)
 }
 
 void MainWindow::DoBreakdown(bool keepExistingTiming)
@@ -1232,14 +2218,10 @@ void MainWindow::DoBreakdown(bool keepExistingTiming)
 
 	LipsyncDoc::LoadDictionaries();
 	fDoc->fDirty = true;
-	int32 duration = fDoc->Fps() * 10;
-	if (fDoc->GetAudioExtractor())
-	{
-		real f = fDoc->GetAudioExtractor()->Duration();
-		f *= fDoc->Fps();
-		duration = PG_ROUND(f);
-	}
+	int32 duration = AudioFrames();
 	fDoc->fCurrentVoice->RunBreakdown(fDoc->fCurrentVoice->fLanguage, duration, keepExistingTiming);
+	if (!keepExistingTiming)
+		fDoc->fCurrentVoice->fSynchronized = false; // everything placed again: no padlock (new phrases)
 	ui->waveformView->update();
 }
 
@@ -1446,6 +2428,8 @@ void MainWindow::onLanguageChanged(int index)
 void MainWindow::onSpeedChanged(int index)
 {
 	ui->waveformView->SetSpeed(fSpeedChoice->itemData(index).toDouble());
+	if (index >= 0 && index < 4)
+		fActSpeed[index]->setChecked(true);
 }
 
 void MainWindow::onPlayRegionChanged()
@@ -1466,6 +2450,243 @@ void MainWindow::onPlayStateChanged()
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Personal dictionary
+
+// Right-click on a phrase > Synchronize This Phrase With the Sound: the same listening, but
+// only on the sound between the phrase before it and the phrase after it, and only this
+// phrase is placed again (the others, locked or not, do not move).
+void MainWindow::SyncPhrase(LipsyncPhrase *phrase)
+{
+	if (!fDoc || !fDoc->fCurrentVoice || !fDoc->fCurrentVoice->fPhrases.contains(phrase))
+		return;
+	fSyncOnly = phrase;
+	onAutoSync();
+	fSyncOnly = nullptr;
+}
+
+void MainWindow::onAutoSync()
+{
+	if (!fDoc || !fDoc->fCurrentVoice || !fDoc->GetAudioExtractor())
+		return;
+	LipsyncVoice *voice = fDoc->fCurrentVoice;
+	LipsyncPhrase *only = (fSyncOnly && voice->fPhrases.contains(fSyncOnly)) ? fSyncOnly : nullptr;
+	const QString title = only ? tr("Synchronize This Phrase With the Sound") : tr("Automatic Synchronization");
+	const QString language = voice->fLanguage;
+	if (!AutoSync::Supported(language))
+	{
+		QMessageBox::information(this, title, tr("Automatic synchronization listens to English, French, Spanish and Italian."));
+		return;
+	}
+	if (only && only->fLocked)
+	{
+		QMessageBox::information(this, title, tr("This phrase is locked: unlock it before changing or deleting it."));
+		return;
+	}
+	if (!only && voice->HasLockedPhrase())
+	{
+		QMessageBox::information(this, title, tr("Some phrases are locked: synchronization is no longer possible.\n"
+												 "Unlock them (right-click on a phrase, or Edit menu), or use Breakdown."));
+		return;
+	}
+	if (!QFileInfo::exists(AutoSync::HelperPath()))
+	{
+		QMessageBox::warning(this, title, tr("The listening program is missing:\n%1\n\n"
+											 "It comes with Papagayo, in its \"vosk\" folder.")
+							 .arg(QDir::toNativeSeparators(AutoSync::HelperPath())));
+		return;
+	}
+	// what will be placed again: the timing done so far is replaced (unless nothing was placed yet)
+	if (!voice->fPhrases.isEmpty() && QSettings().value("askBeforeAutoSync", true).toBool())
+	{
+		bool inSelection = fDoc->fInFrame >= 0 || fDoc->fOutFrame >= 0;
+		QMessageBox box(QMessageBox::Warning, title,
+						(only ? tr("Automatic synchronization will place again the phrase \"%1\", with its words and mouths, "
+								   "between the phrases next to it. The other phrases do not move.").arg(only->fText)
+						 : inSelection ? tr("Automatic synchronization will place again the phrases of the In/Out selection, "
+										  "with their words and mouths.")
+									 : tr("Automatic synchronization will place again all the phrases of the voice \"%1\", "
+										  "with their words and mouths.").arg(voice->fName))
+							+ "\n\n" + tr("The timing done so far will be replaced. Ctrl+Z can undo it afterwards.")
+							+ "\n\n" + tr("Continue?"),
+						QMessageBox::NoButton, this);
+		QPushButton *go = box.addButton(tr("Synchronize"), QMessageBox::AcceptRole);
+		box.addButton(QMessageBox::Cancel);
+		box.setDefaultButton(go);
+		QCheckBox *dontAsk = new QCheckBox(tr("Don't ask again (Edit menu: Ask Before Synchronizing)"), &box);
+		box.setCheckBox(dontAsk);
+		// above it, the choice of isolating the voice (QMessageBox has room for one check box: both
+		// go into a small panel at its place)
+		QCheckBox *isolate = new QCheckBox(tr("Isolate the voice first (song with music; takes a while the first time)"));
+		isolate->setObjectName("isolateVoiceCheckBox");
+		isolate->setChecked(QSettings().value("isolateVoice", false).toBool());
+		if (QGridLayout *grid = qobject_cast<QGridLayout *>(box.layout()))
+		{
+			int at = grid->indexOf(dontAsk), row, column, rows, columns;
+			if (at >= 0)
+			{
+				grid->getItemPosition(at, &row, &column, &rows, &columns);
+				grid->removeWidget(dontAsk);
+				QWidget *panel = new QWidget(&box);
+				QVBoxLayout *both = new QVBoxLayout(panel);
+				both->setContentsMargins(0, 0, 0, 0);
+				both->addWidget(isolate);
+				both->addWidget(dontAsk);
+				grid->addWidget(panel, row, column, rows, columns);
+			}
+		}
+		if (!isolate->parent())
+			delete isolate; // (no room found: the Edit menu still has the choice)
+		else
+			connect(isolate, &QCheckBox::toggled, this, [](bool on) { QSettings().setValue("isolateVoice", on); });
+		box.exec();
+		if (box.clickedButton() != go)
+			return;
+		if (dontAsk->isChecked())
+			QSettings().setValue("askBeforeAutoSync", false);
+	}
+	if (AutoSync::InstalledModel(language).isEmpty() && !AutoSync::GetModel(this, language))
+		return;
+	QString model = AutoSync::InstalledModel(language);
+	if (model.isEmpty())
+		return;
+	const bool isolateVoice = QSettings().value("isolateVoice", false).toBool();
+	if (isolateVoice)
+	{
+		if (!QFileInfo::exists(VoiceIsolator::HelperPath()))
+		{
+			QMessageBox::warning(this, title, tr("The voice isolation program is missing:\n%1\n\n"
+												 "It comes with Papagayo, in its \"vocals\" folder.")
+								 .arg(QDir::toNativeSeparators(VoiceIsolator::HelperPath())));
+			return;
+		}
+		if (VoiceIsolator::InstalledModel().isEmpty() && !VoiceIsolator::GetModel(this))
+			return;
+	}
+
+	// the phrases: broken down first if needed (one undo step for everything below)
+	QString before = fDoc->SaveState();
+	if (voice->fPhrases.isEmpty())
+		DoBreakdown(false);
+	const int fps = fDoc->Fps();
+	const double duration = fDoc->GetAudioExtractor()->Duration();
+	const int lastFrame = qMax(0, (int)qFloor(duration * fps) - 1);
+	// with an In/Out selection: only the phrases in it, and only that piece of the sound
+	double t0 = 0, t1 = duration;
+	QList<LipsyncPhrase *> phrases;
+	bool selection = fDoc->fInFrame >= 0 || fDoc->fOutFrame >= 0;
+	int inFrame = fDoc->fInFrame >= 0 ? fDoc->fInFrame : 0;
+	int outFrame = fDoc->fOutFrame >= 0 ? fDoc->fOutFrame : lastFrame;
+	int placeUpTo = lastFrame; // the last frame the words may use
+	if (only)
+	{ // one phrase: the sound between its neighbours
+		selection = true;
+		int id = voice->fPhrases.indexOf(only);
+		inFrame = (id > 0) ? voice->fPhrases[id - 1]->fEndFrame + 1 : 0;
+		outFrame = (id < voice->fPhrases.size() - 1) ? voice->fPhrases[id + 1]->fStartFrame - 1 : lastFrame;
+		outFrame = qMin(outFrame, lastFrame);
+		placeUpTo = outFrame;
+		if (outFrame - inFrame + 1 < only->fWords.size())
+		{
+			ApplyState(before);
+			QMessageBox::information(this, title, tr("No room in the timeline for this phrase: make room first "
+													 "(move or shorten the phrases next to it)."));
+			return;
+		}
+		phrases << only;
+	}
+	else
+		for (LipsyncPhrase *p : voice->fPhrases)
+		{
+			if (p->fWords.isEmpty())
+				continue;
+			if (selection && (p->fEndFrame < inFrame || p->fStartFrame > outFrame))
+				continue;
+			phrases << p;
+		}
+	if (phrases.isEmpty())
+	{
+		ApplyState(before);
+		QMessageBox::information(this, title, selection ? tr("There is no phrase in the selection.")
+														: tr("There is no text to synchronize."));
+		return;
+	}
+	if (selection)
+	{
+		t0 = (double)inFrame / fps;
+		t1 = qMin(duration, (double)(outFrame + 1) / fps);
+	}
+	QStringList textWords;
+	QVector<int> phraseOf;
+	for (int i = 0; i < phrases.size(); i++)
+		for (LipsyncWord *w : phrases[i]->fWords)
+		{
+			textWords << w->fText;
+			phraseOf << i;
+		}
+
+	ui->waveformView->Stop();
+	QString error;
+	QVector<qint16> sound;
+	if (isolateVoice)
+	{
+		// the voice alone (the project keeps the song): the words and the pauses are clearer
+		QVector<float> alone;
+		if (!VoiceIsolator::Voice(this, fDoc->GetAudioExtractor(), fDoc->AudioPath(), &alone, &error))
+		{
+			ApplyState(before);
+			if (!error.isEmpty())
+				QMessageBox::warning(this, title, error);
+			return;
+		}
+		sound = AutoSync::Sound16k(alone.constData(), alone.size() / 2, 2, 44100, t0, t1);
+	}
+	else
+		sound = AutoSync::Sound16k(fDoc->GetAudioExtractor(), t0, t1);
+	QVector<AutoSync::HeardWord> heard;
+	// Vosk listens for the words of every voice of the project: the lines of the other voices are
+	// then heard as their own words, and left aside by the matching below (instead of being
+	// mistaken for words of this voice)
+	QStringList listenFor = textWords;
+	for (LipsyncVoice *other : fDoc->fVoices)
+		if (other != voice)
+			listenFor << other->fText.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+	if (!AutoSync::Listen(this, model, sound, AutoSync::Grammar(listenFor), &heard, &error))
+	{
+		ApplyState(before);
+		if (!error.isEmpty())
+			QMessageBox::warning(this, title, error);
+		return;
+	}
+	QVector<AutoSync::WordTiming> timing = AutoSync::Align(textWords, heard, AutoSync::Envelope(sound), t1 - t0, phraseOf);
+	AutoSync::Apply(phrases, timing, t0, fps, placeUpTo);
+	voice->fSynchronized = true; // its phrases can now be locked
+	fDoc->fDirty = true;
+	PushUndo(before, only ? tr("Synchronize This Phrase") : tr("Synchronize With the Sound"));
+	ui->waveformView->update();
+	ui->mouthView->update();
+	updateActions();
+	UpdateDirtyState();
+
+	int guessed = 0;
+	for (const AutoSync::WordTiming &t : timing)
+		if (t.guessed)
+			guessed++;
+	int found = timing.size() - guessed;
+	QString text;
+	if (found == 0)
+		text = tr("No word of the text was recognized in the sound: the words were spread over the sound, "
+				  "to be placed by hand.\n\nCheck the language of the voice (bottom left). "
+				  "With music, isolating the voice first gives much better results "
+				  "(Edit menu: Isolate the Voice Before Synchronizing).");
+	else
+	{
+		text = tr("%1 words out of %2 were recognized and placed on the sound.").arg(found).arg(timing.size());
+		if (guessed > 0)
+			text += "\n\n" + tr("%1 words were not recognized: they are placed between their neighbours "
+								 "and outlined in red in the waveform, for you to check.").arg(guessed);
+	}
+	text += "\n\n" + (only ? tr("Ctrl+Z undoes it.") : tr("Ctrl+Z undoes the whole synchronization."));
+	QMessageBox::information(this, title, text);
+}
 
 void MainWindow::onPersonalDictionary()
 {
@@ -1524,6 +2745,39 @@ void MainWindow::onFileClose()
 	if (!fDoc || !IsOKToCloseDocument()) // asks to save the changes, if any
 		return;
 	CloseDocument();
+}
+
+// at startup (main): "Open the last project?", for the most recent project that is still there
+QString MainWindow::LastProject() const
+{
+	for (const QString &f : QSettings().value("recentFiles").toStringList())
+		if (f.endsWith(".pgo", Qt::CaseInsensitive) && QFileInfo(f).isFile())
+			return f;
+	return QString();
+}
+
+void MainWindow::OfferLastProject()
+{
+	if (!QSettings().value("offerLastProject", true).toBool() || fDoc)
+		return;
+	QString last = LastProject();
+	if (last.isEmpty())
+		return;
+	QMessageBox box(QMessageBox::Question, tr("Papagayo"),
+					tr("Open the last project?\n\n%1").arg(QFileInfo(last).completeBaseName()), QMessageBox::Yes | QMessageBox::No, this);
+	box.setObjectName("openLastQuestion");
+	box.setInformativeText(QDir::toNativeSeparators(last));
+	box.setDefaultButton(QMessageBox::Yes);
+	QCheckBox *dontAsk = new QCheckBox(tr("Don't ask again (File menu: Offer the Last Project at Startup)"), &box);
+	box.setCheckBox(dontAsk);
+	int answer = box.exec();
+	if (dontAsk->isChecked())
+	{
+		QSettings().setValue("offerLastProject", false);
+		fActOfferLast->setChecked(false);
+	}
+	if (answer == QMessageBox::Yes)
+		OpenFile(last);
 }
 
 void MainWindow::AddRecentFile(const QString &path)

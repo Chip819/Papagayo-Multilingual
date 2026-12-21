@@ -1,23 +1,40 @@
 <RCC>
     <qresource prefix="/images">
         <file>images/open.png</file>
+        <file>images/open@2x.png</file>
         <file>images/play.png</file>
+        <file>images/play@2x.png</file>
         <file>images/save.png</file>
+        <file>images/save@2x.png</file>
         <file>images/stop.png</file>
+        <file>images/stop@2x.png</file>
         <file>images/window_icon.bmp</file>
         <file>images/zoom_1.png</file>
+        <file>images/zoom_1@2x.png</file>
         <file>images/zoom_in.png</file>
+        <file>images/zoom_in@2x.png</file>
         <file>images/zoom_out.png</file>
+        <file>images/zoom_out@2x.png</file>
         <file>images/start.png</file>
+        <file>images/start@2x.png</file>
         <file>images/pause.png</file>
+        <file>images/pause@2x.png</file>
         <file>images/end.png</file>
+        <file>images/end@2x.png</file>
         <file>images/loop.png</file>
+        <file>images/loop@2x.png</file>
         <file>images/loop_on.png</file>
+        <file>images/loop_on@2x.png</file>
         <file>images/open_folder.png</file>
+        <file>images/open_folder@2x.png</file>
         <file>images/zoom_fit.png</file>
+        <file>images/zoom_fit@2x.png</file>
         <file>images/zoom_sel.png</file>
+        <file>images/zoom_sel@2x.png</file>
         <file>images/goto_in.png</file>
+        <file>images/goto_in@2x.png</file>
         <file>images/goto_out.png</file>
+        <file>images/goto_out@2x.png</file>
         <file>images/papagayo.png</file>
     </qresource>
     <qresource prefix="/dictionaries">

@@ -39,6 +39,8 @@ public:
 	int32					fTop, fBottom;
 	QList<LipsyncPhoneme *>	fPhonemes;
 	bool					fFromDictionary;	// pronunciation taken from the personal dictionary
+	bool					fAutoGuessed;		// automatic synchronization did not hear it: to be checked
+	bool					fEdited;			// changed in the spoken text: new mouths, to be checked (red frame)
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -55,6 +57,10 @@ public:
 	// as if it were written `text` and followed by `nextText`
 	static QStringList AutoMouths(const QString &text, const QString &nextText, const QString &language);
 	void RepositionWord(LipsyncWord *word);
+	// a word stretched or shrunk by one end (0 start, 1 end): its mouths keep their place
+	// (as they were when the drag began: `frames`, and the word's end `oldEnd`); the first
+	// mouth follows the start, the last one follows the end, mouths in the way are pushed
+	void StretchWord(LipsyncWord *word, int32 end, const QList<int32> &frames, int32 oldEnd);
 	void MoveWord(LipsyncWord *word, int32 delta);
 	void Shift(int32 delta);
 
@@ -62,6 +68,7 @@ public:
 	int32					fStartFrame, fEndFrame;
 	int32					fTop, fBottom;
 	QList<LipsyncWord *>	fWords;
+	bool					fLocked;	// padlock: the phrase, its words and mouths cannot be moved
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -77,6 +84,13 @@ public:
 	bool Export(QString path, LipsyncDoc *doc = NULL);
 	void RunBreakdown(QString language, int32 audioDuration, bool keepExistingTiming = false);
 	void RepositionPhrase(LipsyncPhrase *phrase, int32 audioDuration);
+	// a line of the spoken text was changed: only the words that changed are replaced (in the
+	// time of the words they replace, with new mouths, marked fEdited); the others do not move
+	static void EditPhraseWords(LipsyncPhrase *phrase, const QString &line, const QString &language);
+	// stretching a phrase by one end: only its first (or last) word stretches with it,
+	// the other words do not move; stops against the neighbours and the word's minimum
+	void StretchPhraseStart(LipsyncPhrase *phrase, int32 frame);
+	void StretchPhraseEnd(LipsyncPhrase *phrase, int32 frame, int32 audioDuration);
 	void LayoutPhrase(LipsyncPhrase *phrase);
 	void RebreakWords();
 	// changes the text of one word: in the phrase, and in the voice text
@@ -91,6 +105,8 @@ public:
 	QString					fText;
 	QString					fLanguage; // "EN", "FR", "ES" or "IT"
 	QList<LipsyncPhrase *>	fPhrases;
+	bool					fSynchronized; // placed by "Synchronize With the Sound" (phrases can then be locked)
+	bool HasLockedPhrase() const;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -133,6 +149,8 @@ private slots:
 private:
 	static void LoadDictionary(QFile *f);
 	void WriteVoiceLanguages(QTextStream &out);
+	void WritePhraseLocks(QTextStream &out);
+	void WriteEditedWords(QTextStream &out);
 	void ReadExtraSections(QTextStream &in);
 
 	int32					fFps, fAudioDuration;

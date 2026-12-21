@@ -28,6 +28,7 @@ les <span style="color:#c77a20">mots en orangé</span> et les <span style="color
 <p>Utilisez [[File]] → [[Open]] (Ctrl+O), ou glissez simplement un fichier dans la fenêtre. Papagayo lit les sons
 <b>WAV</b>, <b>AIFF</b> et <b>MP3</b>, et ses propres projets <b>.pgo</b>.</p>
 <p>Quand vous ouvrez une <b>chanson</b> (et non un projet .pgo), Papagayo demande d'abord les <b>images par seconde</b> du nouveau projet, avec les choix habituels : 20 ou 40 pour xLights (minutage de 50 ms ou 25 ms), 24 pour le cinéma, 25 ou 30 pour la vidéo… Le dernier choix est proposé. Il propose ensuite d'<b>enregistrer le projet</b> tout de suite, à côté de la chanson et avec le même nom. <b>Annuler</b> à la première question n'ouvre rien.</p>
+<p>Pour commencer un nouveau projet, utilisez [[File]] → [[New Project...]] (Ctrl+N) et choisissez la chanson : les questions ci-dessus suivent. Après l'enregistrement, Papagayo propose d'ouvrir un <b>fichier de paroles</b> (.txt, une phrase par ligne) : son texte va directement dans la voix.</p>
 {img:new_fps|La question des images par seconde pour un nouveau projet}
 {img:menu_file|Le menu Fichier et ses projets récents}
 <ul>
@@ -61,6 +62,21 @@ Le bouton [[Breakdown]] recalcule toute la voix (le calage fait à la main est a
 """),
 
 ("calage", "4. Ajuster le calage", """
+<h3>La synchronisation automatique</h3>
+<p>Le bouton [[Synchronize With the Sound...]] (à côté de [[Breakdown]], aussi dans le menu [[Edit]]) écoute la chanson et place tout seul les phrases, les mots et les bouches là où on les entend. Il fonctionne en anglais, en français, en espagnol et en italien, selon la langue de la voix (en bas à gauche).</p>
+<ul>
+<li>Avant de commencer, Papagayo prévient que le calage déjà fait sera remplacé (la question peut être désactivée : [[Ask Before Synchronizing]], menu [[Edit]]).</li>
+<li>La première fois pour une langue, Papagayo propose de télécharger son modèle de reconnaissance vocale (environ 40 Mo, une seule fois). Sans Internet, téléchargez-le ailleurs et choisissez [[I Already Have the .zip File...]].</li>
+<li>Avec une sélection In/Out, seules les phrases de la sélection sont synchronisées.</li>
+<li>Les mots que Papagayo n'a pas reconnus sont placés entre leurs voisins et <b>entourés de rouge</b> : vérifiez-les et déplacez-les au besoin (le rouge disparaît dès qu'on les déplace).</li>
+<li>Ctrl+Z annule toute la synchronisation.</li>
+<li>Avec de la musique, le résultat est moins précis : une piste de la voix seule donne les meilleurs résultats. Cochez [[Isolate the voice first (song with music; takes a while the first time)]] dans l'avertissement (ou [[Isolate the Voice Before Synchronizing]], menu [[Edit]]) : Papagayo retire d'abord la musique, avec le modèle gratuit d'isolation de la voix d'Ultimate Vocal Remover (64 Mo, téléchargé une fois). Sur une carte graphique (DirectX 12 : NVIDIA, AMD, Intel), cela prend de quelques secondes à une ou deux minutes ; sur le processeur seul, plusieurs minutes ; la fenêtre indique où se fait le calcul et le temps restant ; la voix est ensuite gardée à côté de la chanson (<i>chanson (voix).wav</i>) et les fois suivantes sont immédiates. Le projet garde la vraie chanson.</li>
+</ul>
+{img:autosync_warning|L'avertissement avant de synchroniser}
+{img:autosync_model|La première fois : le modèle de la langue}
+{img:autosync_result|Le résultat}
+{img:autosync_waveform|Les mots non reconnus, entourés de rouge}
+<h3>Ajuster à la main</h3>
 <p>Glissez les phrases, les mots et les bouches à la souris pour les mettre exactement sur le son.
 En passant la souris sur une phrase ou un mot, <b>la partie qu'un clic attraperait devient plus foncée</b> :</p>
 {img:hover_start|Le début : on l'étire}
@@ -70,10 +86,16 @@ En passant la souris sur une phrase ou un mot, <b>la partie qu'un clic attrapera
 <li>Déplacer une <b>phrase</b> déplace aussi ses mots et ses bouches ; étirer une phrase les répartit à nouveau.</li>
 <li>Déplacer un <b>mot</b> déplace ses bouches ; une <b>bouche</b> se déplace seule.</li>
 <li>Près du bord de la fenêtre, l'onde défile toute seule pendant le glisser.</li>
+<li>La <b>moitié du haut d'un mot</b> le déplace toujours en entier, même un mot court ; sa moitié du bas étire ses bords.</li>
+<li>Tant qu'une phrase est tenue, deux fines <b>lignes vert foncé</b> descendent de ses bouts jusqu'au bas de l'onde (au-dessus des bouches), pour l'aligner sur le son.</li>
+<li>Pendant le glisser, <b>la barre reste à sa place</b>, sans son : placez-la d'abord au bon endroit, puis amenez le mot contre elle.</li>
+<li>Si les points In et Out sont pile sur les bords des mots, étirer le premier ou le dernier mot <b>emmène la sélection avec lui</b>.</li>
 <li><b>Double-clic</b> sur une phrase, un mot ou une bouche : Papagayo le joue, puis remet le curseur à son début.</li>
 </ul>
 <p>Après avoir déplacé une phrase, Papagayo vous demande si vous êtes d'accord ; <b>Non</b> remet tout en place.
 Cette question peut être désactivée (case en bas) et réactivée par [[Edit]] → [[Ask Before Moving a Phrase]].</p>
+<h3>Les cadenas</h3>
+<p>Synchronisée ou placée à la main, une phrase peut être verrouillée : clic droit dessus → [[Lock This Phrase]] (ou [[Edit]] → [[Lock the Phrases of the Selection]], Ctrl+L, pour la sélection In/Out ; [[Unlock the Phrases of the Selection]], Ctrl+Maj+L, les retire) : un cadenas apparaît au bout de la phrase et plus rien n'y bouge. Tant qu'une phrase est verrouillée, la synchronisation n'est pas possible : [[Unlock All Phrases]] retire les cadenas, et [[Breakdown]] aussi. Les cadenas sont enregistrés avec le projet.</p>
 {img:question_phrase|La question après le déplacement d'une phrase}
 """),
 
@@ -121,6 +143,9 @@ Les mêmes commandes sont dans le menu [[Playback]].</p>
 <ul>
 <li><b>Glissez</b> dans la règle pour sélectionner (en bleu) ; un <b>clic</b> pose le point In,
 <b>Maj+clic</b> le point Out.</li>
+<li>Un deuxième <b>clic</b>, à droite du point In, pose le point Out à cet endroit. Une fois In et Out posés, les autres clics dans la règle ne changent plus rien (clic droit → [[Clear Selection]] pour recommencer).</li>
+<li>Un <b>double-clic</b> dans la sélection (dans la règle, ou dans l'onde entre les boîtes) zoome sur elle.</li>
+<li>Les chiffres de la règle sont des <b>numéros d'images</b> (à partir de 1). [[View]] → [[Ruler in Minutes:Seconds]] affiche plutôt des temps (le début de chaque image).</li>
 <li>Glissez les petits drapeaux bleus pour ajuster In et Out.</li>
 <li>La lecture se fait alors dans la sélection (et en boucle si la boucle est activée).</li>
 </ul>
@@ -149,7 +174,7 @@ le curseur rouge, la sélection et un cadre bleu : la partie visible dans la gra
 <p>Un projet peut contenir plusieurs voix (par exemple un dialogue entre deux personnages).
 Chaque voix a son nom, son texte, sa langue de découpage et son propre calage.</p>
 {img:voices|La liste des voix}
-<p>[[New]] ajoute une voix, [[Delete]] retire celle qui est sélectionnée. Cliquez sur une voix pour l'afficher.</p>
+<p>[[New]] ajoute une voix (Papagayo demande alors son texte : [[Open a lyrics file (.txt)...]], [[Copy the text of the voice:]] une autre voix qui a déjà du texte, avec sa langue, ou [[Leave it empty (type it later)]]), [[Delete]] retire celle qui est sélectionnée. Cliquez sur une voix pour l'afficher. [[Clone]] fait une copie de la voix sélectionnée (texte, phrases, mots, bouches et leurs positions), placée juste après elle ; [[Delete]] demande confirmation avant de retirer une voix.</p>
 """),
 
 ("export", "11. Images par seconde et export", """
@@ -179,10 +204,11 @@ Ce tutoriel suit la langue de l'interface.</p>
 <tr><td class="key">Espace</td><td class="what">Lecture / pause</td></tr>
 <tr><td class="key">Début / Fin</td><td class="what">Aller au début / à la fin</td></tr>
 <tr><td class="key">L</td><td class="what">Boucle</td></tr>
+<tr><td class="key">1 2 3 4</td><td class="what">Vitesse de lecture : 1×, ¾×, ½×, ¼×</td></tr>
 <tr><td class="key">Z</td><td class="what">Zoom sur la sélection</td></tr>
 <tr><td class="key">Maj+I / Maj+O</td><td class="what">Aller au point In / Out</td></tr>
 <tr><td class="key">Ctrl + molette</td><td class="what">Zoom autour de la souris</td></tr>
-<tr><td class="key">Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Ouvrir / Enregistrer / Fermer</td></tr>
+<tr><td class="key">Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Nouveau projet / Ouvrir / Enregistrer / Fermer</td></tr>
 <tr><td class="key">Ctrl+Z / Ctrl+Y</td><td class="what">Annuler / Rétablir</td></tr>
 <tr><td class="key">F1</td><td class="what">Ce tutoriel</td></tr>
 </table>

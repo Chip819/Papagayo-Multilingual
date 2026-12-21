@@ -28,6 +28,7 @@ de <span style="color:#c77a20">woorden in oranje</span> en de <span style="color
 <p>Gebruik [[File]] → [[Open]] (Ctrl+O) of sleep gewoon een bestand naar het venster. Papagayo leest <b>WAV</b>-,
 <b>AIFF</b>- en <b>MP3</b>-geluiden en zijn eigen <b>.pgo</b>-projecten.</p>
 <p>Als u een <b>nummer</b> opent (geen .pgo-project), vraagt Papagayo eerst het aantal <b>beelden per seconde</b> van het nieuwe project, met de gebruikelijke keuzes: 20 of 40 voor xLights (interval van 50 ms of 25 ms), 24 voor film, 25 of 30 voor video… De laatste keuze wordt voorgesteld. Daarna biedt het aan <b>het project meteen op te slaan</b>, naast het nummer en met dezelfde naam. <b>Annuleren</b> bij de eerste vraag opent niets.</p>
+<p>Om een nieuw project te beginnen, kiest u [[File]] → [[New Project...]] (Ctrl+N) en daarna het nummer: de vragen hierboven volgen. Na het opslaan biedt Papagayo aan een <b>songtekstbestand</b> te openen (.txt, één zin per regel): de tekst gaat meteen naar de stem.</p>
 {img:new_fps|De vraag naar de beelden per seconde voor een nieuw project}
 {img:menu_file|Het menu Bestand en de recente projecten}
 <ul>
@@ -61,6 +62,21 @@ De knop [[Breakdown]] berekent de hele stem opnieuw (met de hand aangepaste timi
 """),
 
 ("timing", "4. De timing aanpassen", """
+<h3>De automatische synchronisatie</h3>
+<p>De knop [[Synchronize With the Sound...]] (naast [[Breakdown]], ook in het menu [[Edit]]) luistert naar het nummer en zet de zinnen, woorden en monden vanzelf waar ze te horen zijn. Hij werkt in het Engels, Frans, Spaans en Italiaans, volgens de taal van de stem (linksonder).</p>
+<ul>
+<li>Vóór de start waarschuwt Papagayo dat de timing die al gedaan is, wordt vervangen (de vraag kan worden uitgezet: [[Ask Before Synchronizing]], menu [[Edit]]).</li>
+<li>De eerste keer voor een taal biedt Papagayo aan het spraakherkenningsmodel ervan te downloaden (ongeveer 40 MB, maar één keer). Zonder internet downloadt u het elders en kiest u [[I Already Have the .zip File...]].</li>
+<li>Met een In/Out-selectie worden alleen de zinnen van de selectie gesynchroniseerd.</li>
+<li>De woorden die Papagayo niet herkende, staan tussen hun buren en zijn <b>rood omlijnd</b>: controleer ze en verplaats ze indien nodig (het rood verdwijnt zodra u ze verplaatst).</li>
+<li>Ctrl+Z maakt de hele synchronisatie ongedaan.</li>
+<li>Met muziek is het resultaat minder nauwkeurig: een spoor met alleen de stem geeft de beste resultaten. Vink in de waarschuwing [[Isolate the voice first (song with music; takes a while the first time)]] aan (of [[Isolate the Voice Before Synchronizing]], menu [[Edit]]): Papagayo haalt eerst de muziek weg, met het gratis stemisolatiemodel van Ultimate Vocal Remover (64 MB, één keer gedownload). Op een grafische kaart (DirectX 12: NVIDIA, AMD, Intel) duurt dat enkele seconden tot een paar minuten, met alleen de processor enkele minuten; het venster toont waar er gerekend wordt en de resterende tijd; daarna wordt de stem naast het nummer bewaard (<i>nummer (stem).wav</i>) en gaan de volgende keren meteen. Het project houdt het echte nummer.</li>
+</ul>
+{img:autosync_warning|De waarschuwing vóór het synchroniseren}
+{img:autosync_model|De eerste keer: het model van de taal}
+{img:autosync_result|Het resultaat}
+{img:autosync_waveform|De niet herkende woorden, rood omlijnd}
+<h3>Met de hand aanpassen</h3>
 <p>Sleep zinnen, woorden en monden met de muis om ze precies op het geluid te zetten.
 Als de muis boven een zin of een woord is, <b>wordt het deel dat een klik zou pakken donkerder</b>:</p>
 {img:hover_start|Het begin: uitrekken}
@@ -70,10 +86,16 @@ Als de muis boven een zin of een woord is, <b>wordt het deel dat een klik zou pa
 <li>Een <b>zin</b> verplaatsen verplaatst ook zijn woorden en monden; een zin uitrekken verdeelt ze opnieuw.</li>
 <li>Een <b>woord</b> verplaatsen verplaatst zijn monden; een <b>mond</b> verplaatst alleen zichzelf.</li>
 <li>Bij de rand van het venster schuift de golfvorm vanzelf mee tijdens het slepen.</li>
+<li>De <b>bovenste helft van een woord</b> verplaatst het altijd in zijn geheel, ook een kort woord; de onderste helft rekt de randen uit.</li>
+<li>Zolang een zin vastgehouden wordt, lopen twee dunne <b>donkergroene lijnen</b> van de uiteinden omlaag tot onderaan de golfvorm (boven de monden), om hem op het geluid uit te lijnen.</li>
+<li>Tijdens het slepen <b>blijft de cursor op zijn plaats</b>, zonder geluid: zet hem eerst op de juiste plek en breng het woord er dan tegenaan.</li>
+<li>Staan de In- en Out-punten precies op de randen van de woorden, dan <b>neemt het uitrekken</b> van het eerste of laatste woord <b>de selectie mee</b>.</li>
 <li><b>Dubbelklik</b> op een zin, woord of mond: Papagayo speelt het af en zet de cursor daarna terug op het begin.</li>
 </ul>
 <p>Na het verplaatsen van een zin vraagt Papagayo of u akkoord gaat; <b>Nee</b> zet alles terug.
 Deze vraag kan worden uitgezet (vakje onderaan) en weer aangezet met [[Edit]] → [[Ask Before Moving a Phrase]].</p>
+<h3>Sloten</h3>
+<p>Gesynchroniseerd of met de hand geplaatst, een zin kan vergrendeld worden: rechtsklik erop → [[Lock This Phrase]] (of [[Edit]] → [[Lock the Phrases of the Selection]], Ctrl+L, voor de In/Out-selectie; [[Unlock the Phrases of the Selection]], Ctrl+Shift+L, haalt ze weg): aan het einde van de zin verschijnt een slot en niets erin kan nog bewegen. Zolang een zin vergrendeld is, is synchroniseren niet mogelijk: [[Unlock All Phrases]] verwijdert de sloten, en [[Breakdown]] ook. De sloten worden met het project opgeslagen.</p>
 {img:question_phrase|De vraag na het verplaatsen van een zin}
 """),
 
@@ -121,6 +143,9 @@ Dezelfde opdrachten staan in het menu [[Playback]].</p>
 <ul>
 <li><b>Sleep</b> in de liniaal om te selecteren (in blauw); een <b>klik</b> zet het In-punt,
 <b>Shift+klik</b> het Out-punt.</li>
+<li>Een tweede <b>klik</b>, rechts van het In-punt, zet daar het Out-punt. Staan In en Out eenmaal, dan veranderen andere klikken in de liniaal niets meer (rechtsklik → [[Clear Selection]] om opnieuw te beginnen).</li>
+<li>Een <b>dubbelklik</b> in de selectie (in de liniaal, of in de golfvorm tussen de vakjes) zoomt erop in.</li>
+<li>De getallen van de liniaal zijn <b>beeldnummers</b> (vanaf 1). [[View]] → [[Ruler in Minutes:Seconds]] toont in plaats daarvan tijden (waar elk beeld begint).</li>
 <li>Sleep de kleine blauwe vlaggetjes om In en Out aan te passen.</li>
 <li>Het afspelen blijft dan binnen de selectie (en herhaalt als herhalen aan staat).</li>
 </ul>
@@ -149,7 +174,7 @@ seconden, de rode cursor, de selectie en een blauw kader: het deel dat zichtbaar
 <p>Een project kan meerdere stemmen bevatten (bijvoorbeeld een dialoog tussen twee personages).
 Elke stem heeft een eigen naam, tekst, opsplitsingstaal en timing.</p>
 {img:voices|De lijst met stemmen}
-<p>[[New]] voegt een stem toe, [[Delete]] verwijdert de geselecteerde. Klik op een stem om ze te tonen.</p>
+<p>[[New]] voegt een stem toe (Papagayo vraagt dan om de tekst: [[Open a lyrics file (.txt)...]], [[Copy the text of the voice:]] een andere stem die al tekst heeft, met haar taal, of [[Leave it empty (type it later)]]), [[Delete]] verwijdert de geselecteerde. Klik op een stem om ze te tonen. [[Clone]] maakt een kopie van de geselecteerde stem (tekst, zinnen, woorden, monden en hun posities), direct erna; [[Delete]] vraagt om bevestiging voordat een stem verdwijnt.</p>
 """),
 
 ("exporteren", "11. Beelden per seconde en exporteren", """
@@ -177,10 +202,11 @@ Deze handleiding volgt de taal van de interface.</p>
 <tr><td class="key">Spatiebalk</td><td class="what">Afspelen / pauzeren</td></tr>
 <tr><td class="key">Home / End</td><td class="what">Naar het begin / het einde</td></tr>
 <tr><td class="key">L</td><td class="what">Herhalen</td></tr>
+<tr><td class="key">1 2 3 4</td><td class="what">Afspeelsnelheid: 1×, ¾×, ½×, ¼×</td></tr>
 <tr><td class="key">Z</td><td class="what">Zoomen op de selectie</td></tr>
 <tr><td class="key">Shift+I / Shift+O</td><td class="what">Naar het In- / Out-punt</td></tr>
 <tr><td class="key">Ctrl + muiswiel</td><td class="what">Zoomen rond de muis</td></tr>
-<tr><td class="key">Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Openen / Opslaan / Sluiten</td></tr>
+<tr><td class="key">Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Nieuw project / Openen / Opslaan / Sluiten</td></tr>
 <tr><td class="key">Ctrl+Z / Ctrl+Y</td><td class="what">Ongedaan maken / Opnieuw</td></tr>
 <tr><td class="key">F1</td><td class="what">Deze handleiding</td></tr>
 </table>

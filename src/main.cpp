@@ -1,7 +1,9 @@
 #include "mainwindow.h"
 #include <QApplication>
 #include <QFile>
+#include <QTimer>
 #include "uilanguage.h"
+#include "theme.h"
 
 int main(int argc, char *argv[])
 {
@@ -16,6 +18,8 @@ int main(int argc, char *argv[])
 	// language of the interface: the one chosen in View > Interface Language,
 	// or the language of the computer
 	UiLanguage::Apply(UiLanguage::Saved());
+	// light or dark (View > Theme)
+	Theme::Apply(Theme::Saved());
 
 	MainWindow w;
 	w.show();
@@ -25,6 +29,8 @@ int main(int argc, char *argv[])
 	{
 		w.OpenFile(arguments.last());
 	}
+	else // no file given: offer the last project, once the window is shown
+		QTimer::singleShot(0, &w, [&w]() { w.OfferLastProject(); });
 
 	return a.exec();
 }

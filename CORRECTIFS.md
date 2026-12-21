@@ -2,7 +2,7 @@
 
 Base : Papagayo 2.0b1 (C++/Qt 5). Fichiers modifiés : `src/lipsyncdoc.cpp/.h`, `src/mainwindow.cpp/.h`.
 Compilé et testé avec Qt 5.15 et Qt 6 (Linux), et vérifié avec un compilateur Windows (MinGW) :
-624 tests automatisés, tous réussis, dont de vrais glisser-déposer à la souris et de vrais raccourcis clavier, plus un banc d'essai de 284 mots français.
+747 tests automatisés, tous réussis, dont de vrais glisser-déposer à la souris et de vrais raccourcis clavier, plus un banc d'essai de 284 mots français.
 
 ## Plantages corrigés
 
@@ -465,6 +465,412 @@ Compilé et testé avec Qt 5.15 et Qt 6 (Linux), et vérifié avec un compilateu
     tête, en français et en anglais), la fenêtre « À propos » (« Version 2.1 : Stéphan Lemaire © 2026 », traduit
     dans les 8 langues), les propriétés du fichier `Papagayo.exe`, l'installeur (Éditeur) et le `LISEZMOI.txt`
     de la version finale. Le copyright d'origine de Mike Clifton est gardé partout (licence GPL v3).
+
+## Synchronisation automatique sur le son (étape 43)
+
+70. **Nouveau bouton « ♪ Synchroniser sur le son… »** (à côté de **Découper**, aussi dans le menu **Édition**) :
+    Papagayo écoute la chanson et place tout seul les phrases, les mots et les bouches là où on les entend.
+    - Reconnaissance vocale libre **Vosk** (Apache 2.0), sans Internet une fois le modèle installé ;
+      anglais, français, espagnol et italien (la langue de la voix).
+    - **On ne fait écouter à Vosk que les mots du texte** (de toutes les voix du projet) : sur les
+      exemples, 14 mots sur 14 retrouvés, à 0,4 image près du calage fait à la main ; exemple à
+      2 voix : écart moyen 1,7 image.
+    - Les mots reconnus sont appariés au texte dans l'ordre ; un mot apparié loin des autres mots de sa
+      phrase (une autre voix qui dit le même mot) est écarté.
+    - Les mots non reconnus sont placés entre leurs voisins (début de phrase collé au mot suivant, fin de
+      phrase après le mot précédent, là où il y a du son) et **entourés de rouge** jusqu'à ce qu'on les
+      déplace ou les corrige.
+    - Avec une **sélection In/Out** : seules les phrases de la sélection, et seulement ce morceau du son.
+    - Le texte est découpé d'abord s'il ne l'était pas ; **Ctrl+Z** annule toute la synchronisation.
+    - **Modèles** (≈ 40 Mo par langue) : téléchargés une seule fois, sur demande, dans le dossier des
+      réglages (`%APPDATA%\Lost Marble\Papagayo\vosk-models`) ; ou installés depuis un .zip déjà
+      téléchargé (« J'ai déjà le fichier .zip… »).
+    - L'écoute se fait dans un **petit programme séparé**, `vosk\papagayo-vosk.exe` (source :
+      `vosk/papagayo-vosk.c`, compilé automatiquement par `Papagayo.pro`), avec `libvosk.dll` et ses propres
+      DLL (`vosk/win64`) : elles diffèrent de celles de Qt et ne peuvent pas être chargées dans Papagayo.
+      Si l'écoute échoue, Papagayo reste ouvert. Le dossier `vosk` est copié dans la version finale.
+    - Barre de progression avec **Annuler** ; messages clairs (modèle absent, programme absent, aucun mot
+      reconnu : vérifier la langue, ou utiliser une piste de la voix seule).
+    - Traduit dans les 8 langues ; tutoriel : chapitre 4, avec 3 nouvelles captures (réelles).
+
+## Synchronisation : débuts de phrase, avertissement ; Nouveau projet (étape 44)
+
+71. **Débuts de phrase mieux placés** par la synchronisation automatique (signalé : en français comme en
+    anglais, les débuts de phrase ne tombaient pas sur les paroles). Les mots non reconnus sont maintenant
+    placés selon les **vraies phrases de Papagayo** (les lignes du texte), et plus selon la ponctuation :
+    - début de ligne non entendu : collé juste avant le premier mot entendu de **sa** ligne (avant, une
+      virgule comme dans « Chris, » le faisait partir au début du silence, voire de l'intro musicale) ;
+    - mot du milieu non entendu : il remplit l'espace entre ses voisins (un mot chanté dure plus longtemps) ;
+    - ligne entière non entendue : là où le son reprend après une respiration, en évitant les moments où
+      une autre voix parle (Vosk entend aussi les mots des autres voix).
+    Sur l'exemple à 2 voix : tous les débuts de phrase à 5 images près au pire (avant : jusqu'à 28),
+    écart moyen des mots 1,1 à 1,3 image. Vérifié aussi : MP3 et WAV donnent le même résultat.
+72. **Avertissement avant de synchroniser** : « La synchronisation automatique va replacer toutes les
+    phrases de la voix … (ou : les phrases de la sélection In/Out). Le calage déjà fait sera remplacé.
+    Ctrl+Z pourra l'annuler ensuite. Continuer ? » avec **Synchroniser / Annuler** et une case
+    « Ne plus demander » ; réglable dans le menu **Édition → Demander avant de synchroniser**.
+    Pas de question si rien n'est encore placé (texte jamais découpé).
+73. **Fichier → Nouveau projet…** (Ctrl+N), en tête du menu Fichier : on choisit une chanson (fichiers audio
+    seulement), puis viennent la question des images par seconde et l'enregistrement du projet.
+    - Traduit dans les 8 langues ; tutoriel : chapitre 2 (nouveau projet), chapitre 4 (avertissement, avec
+      sa capture), tableau des raccourcis (Ctrl+N).
+
+## Synchronisation : chansons avec musique (étape 45)
+
+74. **La synchronisation ne décroche plus après un passage instrumental** (signalé sur « It's Beginning To
+    Look A Lot Like Christmas » : à partir de « And Mom and Dad… », plus rien ne suivait la musique).
+    - Cause : dans la musique, la reconnaissance entend parfois de faux mots courts (« it's », « a »,
+      « christmas »…). Ils accrochaient le 3ᵉ refrain au début du couplet suivant ; 16 mots étaient
+      alors écrasés en quelques images et tout le reste était décalé.
+    - Nouvelle règle : entre deux mots reconnus de phrases différentes, il doit rester assez de temps
+      pour dire les mots entre eux (environ 0,12 s par mot). Sinon, le côté le moins fiable est
+      rejeté : les mots courts ou qui reviennent souvent dans le texte (le refrain) comptent moins que
+      les mots longs et rares (« grand », « sturdy »).
+    - À nombre de mots égal, le même critère départage les groupes de mots d'une phrase.
+    - Sur la chanson : « There's a tree in the Grand Hotel » et la suite tombent sur les mots entendus.
+      Les exemples de test ne changent pas (écart moyen : 0,4 à 1,3 image par mot).
+
+## Synchronisation : piste de voix seule (étape 46)
+
+75. **Meilleure écoute** : le son est maintenant converti en 16 kHz avec un vrai filtre (sinus cardinal
+    fenêtré, comme les convertisseurs audio). Avant, une simple moyenne laissait les aigus se replier
+    dans la voix. Sur la piste de voix de « It's Beginning To Look A Lot Like Christmas », le 4ᵉ refrain
+    (« beginning » vers l'image 2098) est maintenant reconnu.
+76. **Les mots chantés suivent la voix** : sans musique, les pauses de la voix (0,3 s ou plus) sont
+    nettes. La fin d'une phrase s'étire jusqu'à la pause, et le début de la phrase suivante part là où
+    la voix reprend (au plus 4 fois la durée habituelle des mots). Sur la chanson, le 4ᵉ refrain part à
+    2087 au lieu de 2191, et « Soon the bells » à 2198 au lieu de 2244.
+    - Les exemples de test ne changent pas ; avec la musique, rien ne se dégrade.
+    - Tutoriel (8 langues) : la méthode avec une piste de voix seule (Ultimate Vocal Remover, même
+      durée, puis exporter comme d'habitude).
+
+## Isolation de la voix intégrée (étape 47)
+
+77. **« Isoler la voix d'abord »** : une case dans l'avertissement avant de synchroniser (au-dessus de
+    « Ne plus demander »), aussi dans le menu **Édition** (« Isoler la voix avant de synchroniser »).
+    Papagayo s'en souvient.
+    - La musique est retirée par le modèle gratuit **Kim_Vocal_2** d'Ultimate Vocal Remover (MDX-Net,
+      64 Mo), téléchargé une seule fois dans le dossier des réglages (ou « J'ai déjà le fichier
+      .onnx… »). Le calcul se fait dans un petit programme à part, `vocals/papagayo-vocals.exe` (C), avec
+      **ONNX Runtime** de Microsoft (`onnxruntime.dll`, licence MIT, 16 Mo). Il donne le même résultat
+      que le traitement d'UVR (vérifié contre un prototype : écart −76 dB).
+    - Durée : 2 à 4 minutes pour une chanson, avec une fenêtre de progression et Annuler. La voix est
+      ensuite gardée à côté de la chanson, « chanson (voix).wav » (c'est un vrai fichier son qu'on peut
+      écouter), et relue les fois suivantes (moins d'une seconde) tant que la chanson n'a pas changé.
+    - Le projet garde la vraie chanson : on entend toujours la musique, la voix ne sert qu'à l'écoute.
+    - Si le runtime Visual C++ de Microsoft manque sous Windows, Papagayo l'explique et donne le lien
+      de téléchargement gratuit.
+78. **Placement des phrases non entendues, amélioré avec une piste de voix** : chaque phrase démarre sur
+    la reprise de la voix la plus proche de sa place attendue (au lieu d'être répartie à intervalles
+    réguliers) ; un ou deux petits mots fréquents (« to », « a ») ne suffisent plus à placer une
+    longue phrase. Sur « It's Beginning To Look A Lot Like Christmas », la voix d'UVR et celle de
+    Papagayo donnent les mêmes débuts de phrase (4ᵉ refrain à 2087, « Soon the bells » à 2198,
+    « Everywhere you go » à 1802, « There's a tree » à 1880).
+79. Tutoriel (8 langues) : la case et le menu, la capture de l'avertissement refaite ; 18 nouveaux textes
+    traduits. Nouveau banc d'essai t50 (16 vérifications).
+
+## Glisser, cadenas, paroles, sélection (étape 48)
+
+80. **La barre reste à sa place pendant qu'on glisse ou étire** une phrase, un mot ou une bouche, et sans
+    son : on place d'abord la barre au bon endroit, puis on amène le mot contre elle. (Glisser dans
+    l'onde elle-même fait toujours entendre le son sous la souris.)
+81. **La moitié du haut d'un mot le déplace toujours en entier** (curseur en main), même un mot court de
+    deux images qu'il fallait étirer avant de pouvoir le déplacer ; la moitié du bas étire ses bords.
+82. **Cadenas sur les phrases** : clic droit sur une phrase → « Verrouiller cette phrase », ou
+    Édition → « Verrouiller les phrases de la sélection » (Ctrl+L) pour la sélection In/Out ;
+    « Déverrouiller toutes les phrases ». Un cadenas s'affiche au bout de la phrase, et ni elle, ni ses
+    mots, ni ses bouches ne bougent plus (un clic dessus place juste la barre).
+    - Possible seulement après « Synchroniser sur le son » ; tant qu'un cadenas est posé, la
+      synchronisation n'est plus possible (bouton grisé, l'info-bulle explique pourquoi) ;
+      **Découper** retire les cadenas (sa question le dit).
+    - Enregistré dans le .pgo (section « phrase_locks » à la fin, ignorée par l'ancien Papagayo) et
+      dans l'historique d'annulation. Modifier le texte garde le cadenas des phrases inchangées.
+83. **Nouveau projet : « Ouvrir un fichier de paroles (.txt) ? »** après la fenêtre d'enregistrement.
+    Oui → le fichier choisi remplit la voix (UTF-8 ou ancien encodage, fins de ligne Windows) et les
+    phrases sont découpées.
+84. **La sélection suit le mot étiré** : si le point In est pile sur le début du premier mot (ou le
+    point Out pile sur la fin du dernier), étirer ce bord emmène la sélection avec lui.
+85. Traduit dans les 8 langues ; tutoriel : section « Les cadenas », glisser par le haut, barre
+    immobile, sélection qui suit, fichier de paroles ; capture du menu Édition refaite. Banc d'essai t51
+    (25 vérifications) ; t42 vérifie la question des paroles.
+
+## Isolation sur la carte graphique, cadenas sans synchro (étape 49)
+
+86. **L'isolation de la voix utilise la carte graphique** : ONNX Runtime en version **DirectML**
+    (`onnxruntime.dll` 1.24.4 + `DirectML.dll`, paquet officiel de Microsoft, licence MIT). Toute carte
+    DirectX 12 (NVIDIA, AMD, Intel) ; s'il y en a plusieurs, celle qui a le plus de mémoire vidéo (sur un
+    portable, la RTX plutôt que la puce intégrée). Si la carte n'est pas utilisable : le processeur,
+    tout seul.
+    - Avant, tout se faisait sur le processeur (près de 10 minutes signalées pour une chanson).
+    - Les deux canaux stéréo passent maintenant ensemble dans chaque FFT : la part du calcul faite par
+      Papagayo est deux fois plus rapide, pour un résultat identique (écart −134 dB).
+87. **Le temps restant est mesuré** au lieu d'un « 2 à 4 minutes » fixe : la fenêtre indique où se fait le
+    calcul (« Sur la carte graphique : NVIDIA GeForce RTX… » ou « Sur le processeur ») et le temps
+    restant, recalculé en cours de route.
+88. **Cadenas possibles sans synchroniser** (mots placés à la main) ; la synchro reste bloquée tant qu'un
+    cadenas est posé, et Découper les retire.
+89. **« Déverrouiller les phrases de la sélection »** dans le menu du clic droit et dans le menu Édition
+    (Ctrl+Maj+L).
+90. Traduit dans les 8 langues ; tutoriel mis à jour. t50 et t51 : 5 vérifications de plus.
+
+## Texte d'une nouvelle voix (étape 50)
+
+91. **Nouvelle voix : Papagayo demande son texte**, juste après l'ajout (bouton Nouveau de la liste des
+    voix) :
+    - « Ouvrir un fichier de paroles (.txt)... » (comme pour un nouveau projet) ;
+    - « Copier le texte de la voix : » une autre voix qui a déjà du texte (liste déroulante), avec sa
+      langue ; grisé si aucune voix n'a encore de texte ;
+    - « Laisser vide (le taper plus tard) ». Annuler laisse aussi la voix vide.
+    Le texte est découpé en phrases tout de suite ; Ctrl+Z annule le texte, puis la voix.
+    Traduit dans les 8 langues ; tutoriel mis à jour. Banc d'essai t52 (7 vérifications).
+
+## Règle In/Out au clic, voix : affichage, Cloner, confirmation (étape 51)
+
+92. **Règle (timeline) au clic** : sans sélection, un clic pose le point In (la sélection va jusqu'à la
+    fin, comme avant) ; un clic **à droite du In** pose le point Out à cet endroit ; une fois In et Out
+    posés, les autres clics dans la règle ne changent plus rien (une info-bulle explique : glisser les
+    repères, ou clic droit → Effacer la sélection). Glisser les repères et Maj+clic marchent toujours.
+93. **Nouvelle voix affichée** à la fermeture de sa fenêtre : sélectionnée dans la liste, son nom, son
+    texte, sa langue, et l'onde redessinée (avant, l'onde montrait encore la voix précédente quand la
+    nouvelle était vide).
+94. **Bouton « Cloner »** entre Nouvelle et Supprimer : une copie de la voix sélectionnée — texte,
+    phrases, mots, bouches, positions, langue, cadenas — nommée « … (copie) », placée juste après elle
+    et affichée ; une étape d'annulation.
+95. **Supprimer une voix demande confirmation** (avec son nom ; Non par défaut ; Ctrl+Z la ramène).
+96. Traduit dans les 8 langues ; tutoriel et captures mis à jour. Banc d'essai t53 (16 vérifications) ; t12 vérifie la nouvelle règle des clics.
+
+## Double-clic = zoom sur la sélection, touches 1 2 3 4 (étape 52)
+
+97. **Double-clic dans la sélection In/Out** (dans la règle, ou dans l'onde entre les boîtes) : zoom sur
+    la sélection (comme le bouton « Zoom sur la sélection »). Hors de la sélection, rien ; sur une phrase,
+    un mot ou une bouche, le double-clic garde son rôle (jouer). Rien n'entre dans l'annulation.
+98. **Touches 1, 2, 3, 4 : vitesses de lecture** 1×, ¾×, ½×, ¼× ; aussi dans le menu Lecture (cochée =
+    vitesse actuelle), et rappelées dans l'info-bulle de la liste des vitesses. Dans un champ de texte,
+    les touches tapent leur chiffre.
+99. Traduit dans les 8 langues ; tutoriel (règle, tableau des raccourcis) et capture du menu Lecture
+    mis à jour. Banc d'essai t54 (11 vérifications).
+
+## Lignes guides d'une phrase (étape 53)
+
+100. **Quand on tient une phrase** (bouton gauche, pour la déplacer ou l'étirer), une fine ligne vert
+     foncé part de chaque bout de sa boîte et descend jusqu'aux 7/8 de l'onde, sans toucher les
+     bouches ; les lignes suivent la boîte et disparaissent au relâchement. Tutoriel (8 langues) ;
+     t51 : 3 vérifications de plus (pixels des lignes avant, pendant, après).
+     - (étape 54) Correctif : les lignes n'apparaissaient qu'au premier mouvement de la souris ; la
+       vue est maintenant redessinée dès l'appui. Le test lit désormais l'écran réel (la capture
+       d'avant redessinait la vue et cachait le défaut).
+
+## Règle en minutes:secondes (étape 55)
+
+101. **Affichage → « Règle en minutes:secondes »** (case à cocher, retenue) : la règle affiche des temps
+     au lieu des numéros d'images — 0:05, 1:30, ou 0:01.25 quand on zoome (repères tous les 0,1, 0,2,
+     0,25 ou 0,5 s quand cela tombe sur des images entières, sinon toutes les 1, 2, 5… secondes) ;
+     au-delà d'une heure, 1:02:03. Le temps est celui du début de l'image. Décochée : les numéros
+     d'images, comme avant. Traduit dans les 8 langues ; tutoriel (la règle) et capture du menu
+     Affichage mis à jour. t54 : 4 vérifications de plus.
+
+## Guide ukrainien relu, capture « modèle de langue » (étape 56)
+
+102. **Texte ukrainien du guide relu par une locutrice** : « форми рота » au lieu de « роти » pour les bouches,
+     « аудіофайл / аудіодоріжка » pour le fichier son, style plus soutenu, chapitres 1 à 12.
+103. **Capture « autosync_model » corrigée dans les 8 langues** : elle montrait l'avertissement de remplacement
+     au lieu de la fenêtre de téléchargement du modèle de langue (la question « Demander avant » est
+     désactivée le temps de la capture).
+104. **Interface ukrainienne alignée sur le guide** : « форми рота » partout (case « Форми рота », messages,
+     avertissement de synchronisation, clonage, suppression d'une voix, dictionnaire).
+
+## Guide PDF mis en page, 8 langues, ouvert par F1 (étapes 58 et 59)
+
+105. **Nouveau guide utilisateur en PDF** (A4, 15 pages) dans les 8 langues, d'après la maquette française :
+     couverture, sommaire cliquable, « premier projet en 5 étapes », encadrés Conseil / Attention, tableaux de
+     touches. Les noms de menus et de boutons viennent des traductions de l'interface. Source : `tools/guide/`.
+106. **F1 ouvre le guide PDF** (Aide → Guide utilisateur (PDF)) de la langue de l'interface, dans le navigateur
+     par défaut de Windows (sinon le lecteur PDF par défaut). Les 8 PDF sont intégrés au programme (`rsrc/guide`);
+     celui de la langue est copié dans `%APPDATA%\Lost Marble\Papagayo\guide` et recopié s'il change. Il
+     remplace l'ancienne fenêtre de tutoriel.
+
+## Mode clair / mode sombre (étape 60)
+
+107. **Affichage → Thème** : Automatique (comme Windows, par défaut ; suit aussi un changement de Windows pendant
+     que Papagayo est ouvert), Clair ou Sombre. Le choix est gardé. En sombre : fenêtres, ligne de temps (onde,
+     phrases, mots, bouches, règle, lignes guides, cadenas), aperçu de la chanson, cadres, barre d'outils et
+     bouton Arrêt adaptés ; le cadre de la bouche reste blanc (dessins en traits noirs). Sur l'ancien style
+     Windows (sans thème sombre), le style Fusion est utilisé en sombre.
+
+## Jeux de bouches personnels (étape 61)
+
+108. **Affichage → Jeux de bouches** (aussi par clic droit sur la bouche) : *Ajouter un jeu de bouches…* (un dossier
+     avec une image par forme de bouche : AI, E, O, U, L, WQ, MBP, FV, etc, rest ; PNG, JPG, BMP, GIF, TIFF ; un dossier
+     incomplet est refusé avec la liste des images manquantes), *Retirer le jeu de bouches* (seulement les siens),
+     *Créer un modèle de jeu de bouches…* (les 10 images de Bouche 1 et un LISEZMOI traduit). Les jeux ajoutés sont
+     gardés ; un dossier introuvable au démarrage est caché puis revient. L'image est montrée entière, centrée, sur
+     fond blanc. Le jeu de bouches choisi est maintenant mémorisé (avant : toujours Bouche 1).
+109. **Guide PDF** : chapitre 13 « Vos propres bouches » et ligne sur le thème au chapitre 12, dans les 8 langues ;
+     captures d'écran refaites (nouveaux menus).
+
+## Flèches du clavier, clic droit sur un mot verrouillé (étape 62)
+
+110. **Flèches gauche / droite** : le curseur recule / avance d'une image et le son de cette image seulement est
+     joué, le curseur restant sur l'image pendant le son (en appuyant vite, on entend la chanson image par image) ; **Maj + flèche** : une seconde. Pendant la lecture, une
+     flèche met en pause puis avance. Dans un champ de texte, les flèches gardent leur rôle habituel. Aussi dans
+     le menu Lecture (Image précédente / suivante, Reculer / Avancer d'une seconde). Guide : ligne dans les raccourcis.
+111. **Clic droit sur un mot d'une phrase verrouillée** : plus de fenêtre de correction du mot ; le menu de la
+     phrase s'ouvre (Déverrouiller cette phrase / toutes les phrases).
+
+## Nouvelle disposition, zones redimensionnables (étape 66)
+
+112. **Onde sur toute la largeur** ; en dessous, côte à côte : Voix actuelle, Liste des voix, Bouche (maintenant dans
+     un cadre titré). IPS et le jeu de bouches sont fixes à droite de la barre d'outils. Des **barres à glisser**
+     règlent la hauteur de l'onde et les largeurs des trois zones ; la disposition est mémorisée, *Affichage →
+     Réinitialiser la disposition* la remet. La bouche grandit avec sa zone en gardant ses proportions.
+113. **Guide** : captures refaites avec la nouvelle disposition ; phrase sur les barres au chapitre 1.
+
+## Jeu de bouches dans la Liste des voix (étape 67)
+
+114. Le choix du jeu de bouches est en haut de la zone *Liste des voix* (« Jeu de bouches : »), IPS reste seul à droite
+     de la barre d'outils. Les boutons Nouvelle / Cloner / Supprimer ne sont plus coupés quand la zone est étroite
+     (la zone ne descend plus sous leur largeur), et la liste occupe toute la largeur de sa zone.
+
+## Bouche flottante (étape 68)
+
+115. **La bouche peut flotter** dans sa propre petite fenêtre (toujours au-dessus de Papagayo, redimensionnable, la
+     bouche grandit avec elle) : bouton en haut à droite du cadre Bouche, double-clic sur son titre, ou en tirant
+     son titre. **Retour à sa place** en la ramenant dessus (la place devient bleue, on relâche), par un double-clic
+     sur son titre ou son bouton ; elle retrouve sa largeur. L'état et la position sont gardés ; *Réinitialiser la
+     disposition* la rattache. Guide : phrase au chapitre 1.
+
+## Main pour déplacer la bouche (étape 69)
+
+116. Le **curseur de déplacement** (4 flèches) apparaît sur le titre « Bouche » du cadre (là où on l'attrape pour la
+     détacher), sur la barre de titre de la fenêtre flottante, et pendant qu'on la déplace (étape 70 ; étape 69 :
+     une main).
+
+## Lecture bloquée après les flèches (étape 71)
+
+117. **Bug** : après une flèche, si on mettait en pause (Espace) pendant le son de l'image puis qu'on relançait la
+     lecture, le curseur ne bougeait plus et la bouche restait figée (le son jouait). L'indicateur « curseur immobile
+     pendant le son d'une image » restait actif. Il est maintenant effacé à la pause, à la fin du son de l'image et à
+     la reprise, et ne s'applique plus qu'au son d'une image. Test ajouté (reproduit le bug avant correction).
+
+## Molette : défilement de la ligne de temps (étape 72)
+
+118. La **molette seule** sur l'onde fait défiler la ligne de temps vers la droite (molette vers soi) ou vers la gauche
+     (vers l'avant), d'un huitième de la largeur visible par cran ; le curseur reste sur son image. Molette
+     horizontale et pavé tactile aussi. **Ctrl + molette** zoome toujours. Guide : chapitre 9.
+
+## Proposer le dernier projet au démarrage (étape 73)
+
+119. **Au démarrage** (sans fichier donné), Papagayo demande « Ouvrir le dernier projet ? » avec le nom et le chemin du
+     plus récent projet .pgo encore présent (Oui par défaut). Case « Ne plus demander » ; réglage dans *Fichier →
+     Proposer le dernier projet au démarrage*. Pas de question s'il n'y a aucun projet récent. Guide : chapitre 2.
+
+## Phrase verrouillée en rouge (étape 74)
+
+120. Une **phrase verrouillée est rouge** (fond et contour, en clair comme en sombre) au lieu de verte ; elle redevient
+     verte quand on la déverrouille. Guide : chapitre 4.
+
+## Nouvelles icônes de la barre d'outils (étape 75)
+
+121. **Icônes redessinées**, plates et colorées : fichiers (dossier vert, disquette bleue, dossier orange), lecture en
+     tuiles (début/fin sarcelle, lecture verte, pause orange, arrêt rouge, boucle bleue puis verte), zoom en tuiles
+     violettes, sélection In/Out en tuiles bleu ardoise. Sources vectorielles dans `tools/icons/` ; PNG en 32 et 64 px
+     (@2x, pris automatiquement sur les écrans haute résolution). L'ancien éclaircissement du bouton Arrêt en mode
+     sombre est retiré.
+
+## Guide PDF en vectoriel (étape 76)
+
+122. **Les captures du guide sont des dessins vectoriels** (SVG dessiné par Papagayo lui-même) au lieu de photos d'écran :
+     texte, cadres, boutons et onde restent nets à tout zoom et à l'impression ; le texte des captures est
+     sélectionnable. Les repères numérotés sont aussi vectoriels. Les PDF ne grossissent pas (environ 0,7 Mo chacun).
+     Seule la liste des langues reste une image. Nouvelles icônes visibles dans les captures.
+123. **Renommer une voix dans la Liste des voix** (étape 77) : double-clic sur la voix, touche F2,
+     ou clic droit → Renommer (le menu propose aussi Cloner et Supprimer). Entrée valide, Échap annule.
+     Un nom vide est refusé (l'ancien revient). Le champ « Nom de la voix » suit, Ctrl+Z annule.
+124. **Une phrase verrouillée ne peut plus être effacée ni modifiée dans le texte parlé** (étape 78).
+     Effacer sa ligne, changer un de ses mots, tout sélectionner puis effacer, couper ou coller par-dessus :
+     le texte revient tel quel, avec un bip, une bulle sous le curseur et un message dans la barre d'état.
+     Les phrases non verrouillées restent modifiables normalement. Ouvrir des paroles (.txt) qui
+     feraient disparaître une phrase verrouillée est aussi refusé, avec un message.
+125. **Texte parlé : les phrases verrouillées sont surlignées en rouge** (étape 79), dans le même rouge
+     que dans la ligne de temps (clair ou sombre selon le thème). Le rouge part dès qu'on déverrouille.
+126. **Pas de nouvelle ligne sans place dans la ligne de temps** (étape 79). Une fois la voix synchronisée,
+     une ligne ajoutée (ou modifiée) doit tenir dans l'espace libre entre les phrases qui restent :
+     au moins une image par mot et deux par phrase. Sinon le texte revient tel quel, avec un bip et le
+     message « Pas de place dans la ligne de temps pour cette phrase ». Une ligne vide reste permise.
+     Avant la synchronisation, rien ne change (les phrases sont seulement réparties sur le son).
+127. **Petites lignes orange quand on tient un mot avec la souris** (étape 79), comme les lignes vertes
+     d'une phrase : une à chaque bout du mot, plus longues, jusque juste au-dessus des phonèmes.
+128. **Synchroniser une seule phrase sur le son** (étape 80) : clic droit sur une phrase →
+     « Synchroniser cette phrase sur le son ». Seul le son entre la phrase d'avant et celle d'après est
+     écouté, et seule cette phrase (ses mots, ses bouches) est replacée ; les autres ne bougent pas.
+     Ça fonctionne même si d'autres phrases sont verrouillées (la phrase choisie doit être déverrouillée).
+     Question avant (avec « Isoler la voix »), message de résultat, une étape Ctrl+Z.
+     S'il n'y a pas assez de place entre les voisines : refusé, avec un message.
+129. **Lire en boucle avec une sélection** (étape 81) : activer le bouton Boucle (ou la touche L, ou le menu)
+     quand une sélection In/Out existe lance tout de suite la lecture de la sélection, depuis In, en boucle.
+     Si la lecture est déjà en cours dans la sélection, elle continue sans revenir au début.
+     Sans sélection, le bouton s'active seulement, comme avant.
+130. **Ctrl+Z après avoir effacé une phrase ou un mot dans le texte parlé** (étape 82) : tout revient
+     exactement (calage de la phrase, ses mots et ses bouches). Avant, Ctrl+Z dans la zone de texte
+     utilisait l'annulation propre de la zone, qui ne remettait que le texte : la phrase était refaite
+     comme une nouvelle, sans son calage. Ctrl+Z / Ctrl+Y dans le texte utilisent maintenant
+     l'historique du projet. Effacer une phrase est une étape à part (la frappe autour reste groupée).
+131. **Étirer une phrase par un bout** (étape 82) : seul le premier mot (début) ou le dernier mot (fin)
+     s'étire ou raccourcit avec elle ; les mots du milieu ne bougent pas. On s'arrête contre la phrase
+     voisine et au minimum du mot. Plus de question « déplacer ses mots ? » dans ce cas (elle reste
+     quand on déplace la phrase entière).
+132. **Changer un mot dans le texte parlé ne touche plus aux autres mots** (étape 83). Seuls les mots
+     changés sont remplacés : le nouveau mot prend exactement le temps de l'ancien, avec ses nouvelles
+     bouches, et il est encadré de rouge. Un mot effacé laisse un trou, les autres ne bougent pas.
+     Un mot ajouté prend l'espace libre entre ses voisins ; s'il n'y en a pas, le mot d'avant (puis
+     celui d'après) lui prête du temps et est encadré de rouge lui aussi. Le cadre rouge part dès qu'on
+     déplace une de ses bouches (ou qu'on corrige sa prononciation). Il est gardé par Ctrl+Z / Ctrl+Y
+     et enregistré dans le .pgo (section edited_words). Une ligne réécrite en entier (aucun mot en
+     commun) est refaite comme avant.
+133. **Espaces ajoutés ou enlevés entre deux mots du texte parlé : aucun changement** (étape 83).
+134. **Étirer ou rétrécir un mot garde ses bouches à leur place** (étape 84). En tirant le début, seule
+     la première bouche suit le début ; en tirant la fin, aucune ne bouge. Une bouche sur le chemin est
+     poussée (une image chacune) et retrouve sa place si on revient en arrière dans le même glisser.
+     Avant, toutes les bouches du mot étaient réparties de nouveau à chaque mouvement.
+135. **En tirant la fin d'un mot, la dernière bouche suit la fin** (étape 85) : elle se déplace d'autant
+     que la fin, sans dépasser la bouche d'avant (sauf si la fin la pousse) ; les autres ne bougent pas.
+136. **Le haut d'un mot ne le déplace que pour les mots de deux images** (étape 86). Un mot plus long
+     se déplace par son milieu et s'étire par ses bords, sur toute sa hauteur, comme une phrase.
+     Guide PDF mis à jour dans les 8 langues.
+137. **Bouches collées : elles restent collées en suivant le bord** (étape 86). Quand on étire ou
+     rétrécit un mot, les bouches collées à la première (même image ou images voisines) suivent le
+     début ensemble ; celles collées à la dernière suivent la fin ensemble. Les autres restent en place.
+138. **Le milieu d'un mot ou d'une phrase est maintenant bien centré** (étape 87). Avant, le calcul
+     arrondissait vers le début : dans un mot de 4 images, seule la 2ᵉ était le milieu et la 3ᵉ tirait
+     la fin. Maintenant : 1 début, 2 et 3 milieu, 4 fin (5 images : 2 début, 1 milieu, 2 fin ;
+     6 images : 2, 2, 2). Pareil pour les phrases.
+139. **Bouches toutes collées au début d'un mot : tirer la fin ne les fait plus suivre** (étape 88).
+     Si les bouches collées au début vont jusqu'à la dernière (ex. « J'ai » : etc E), elles
+     appartiennent au début : tirer la fin ne les sépare pas et ne les déplace pas (elles ne sont
+     poussées que si la fin revient par-dessus). Tirer le début les fait suivre ensemble.
+140. **La fenêtre Bouche n'est jamais plus étroite que la Liste des voix au minimum** (étape 89),
+     à sa place comme en fenêtre flottante, pour que l'image de la bouche reste lisible. La limite suit
+     la langue de l'interface et le jeu de bouches (les textes changent la largeur de la liste).
+141. **Version 3.0, et recherche d'une nouvelle version sur GitHub** (étape 90). Le numéro passe à 3.0
+     (Papagayo.pro, À propos, installateur, zip portable, README). Papagayo interroge les Releases du
+     projet `Chip819/Papagayo-Multilingual` : au démarrage (une fois par jour, en arrière-plan, rien
+     n'est affiché s'il est à jour ou hors ligne) et par **Aide → Rechercher une mise à jour...**.
+     Si une version plus récente existe : message avec les nouveautés écrites sur GitHub, boutons
+     Télécharger (ouvre la page dans le navigateur), Plus tard, Ignorer cette version, et une case pour
+     la vérification au démarrage (aussi dans le menu Aide). Traduit dans les 8 langues ; guide PDF
+     (chapitre 12) mis à jour. Rien n'est installé automatiquement. Marche à suivre pour publier une
+     version : INSTALLATION_WINDOWS.md, section 5.
+142. **Stop après une pause pendant la lecture d'une phrase double-cliquée** (étape 90) : le curseur
+     revient de nouveau au début de la phrase (cassé par l'étape 71 : la reprise oubliait la phrase).
+143. **À propos de Papagayo mentionne xLights** (étape 91) : « … pour Anime Studio Pro (anciennement
+     Lost Marble's Moho) et pour xLights, qui ouvre directement ses fichiers .pgo », avec le lien
+     xlights.org. Traduit dans les 8 langues.
+144. **À propos : mentions mises à jour** (étape 92). Retiré : « Code de prononciation espagnole fourni
+     par Myles Strous » (l'espagnol est maintenant fait par les règles écrites pour cette version,
+     romancebreakdown.cpp) et « Certaines icônes fournies par GLYPHICONS.com » (toutes les icônes
+     de la barre d'outils ont été redessinées à l'étape 75). Précisé : le dictionnaire de Carnegie
+     Mellon sert à l'anglais. Ajouté : Vosk (Alpha Cephei) pour la synchronisation automatique, le
+     modèle Kim Vocal 2 (Ultimate Vocal Remover) et ONNX Runtime pour l'isolation de la voix.
 
 ## Pas encore traité (étapes suivantes)
 

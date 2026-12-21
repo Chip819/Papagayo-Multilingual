@@ -4,6 +4,7 @@
 #include <QMouseEvent>
 
 #include "minitimeline.h"
+#include "theme.h"
 #include "waveformview.h"
 #include "lipsyncdoc.h"
 
@@ -69,23 +70,28 @@ void MiniTimeline::onPoll()
 void MiniTimeline::paintEvent(QPaintEvent *)
 {
 	QPainter dc(this);
-	QColor frameCol(0x4a, 0x78, 0xb5);			// steel blue, like the other frames
-	QColor rulerCol(0xee, 0xf2, 0xf8);
-	QColor waveFill(162, 205, 242);				// same blue as the big waveform
-	QColor waveLine(30, 121, 198);
-	QColor selectionCol(30, 121, 198, 60);
-	QColor visibleCol(0x4a, 0x78, 0xb5);
-	QColor cursorCol(220, 30, 30);
+	bool dark = Theme::IsDark();				// (View > Theme)
+	QColor frameCol = dark ? QColor(0x5b, 0x8a, 0xc8) : QColor(0x4a, 0x78, 0xb5);	// steel blue, like the other frames
+	QColor rulerCol = dark ? QColor(48, 52, 58) : QColor(0xee, 0xf2, 0xf8);
+	QColor waveFill = dark ? QColor(46, 96, 146) : QColor(162, 205, 242);	// same blue as the big waveform
+	QColor waveLine = dark ? QColor(105, 168, 230) : QColor(30, 121, 198);
+	QColor selectionCol = dark ? QColor(105, 168, 230, 60) : QColor(30, 121, 198, 60);
+	QColor visibleCol = dark ? QColor(0x6c, 0x9c, 0xdc) : QColor(0x4a, 0x78, 0xb5);
+	QColor cursorCol = dark ? QColor(255, 80, 80) : QColor(220, 30, 30);
+	QColor backCol = dark ? QColor(30, 30, 32) : QColor(Qt::white);
+	QColor greyText = dark ? QColor(140, 140, 145) : QColor(150, 150, 150);
+	QColor scaleText = dark ? QColor(200, 200, 205) : QColor(90, 90, 90);
+	QColor scaleTick = dark ? QColor(80, 84, 92) : QColor(200, 208, 220);
 
 	QRect all = rect().adjusted(0, 0, -1, -1);
-	dc.fillRect(all, Qt::white);
+	dc.fillRect(all, backCol);
 	QRect ruler(1, 1, width() - 2, kRulerHeight);
 	dc.fillRect(ruler, rulerCol);
 
 	LipsyncDoc *doc = fView ? fView->Document() : nullptr;
 	if (!doc || doc->Duration() <= 0 || doc->Fps() <= 0)
 	{
-		dc.setPen(QColor(150, 150, 150));
+		dc.setPen(greyText);
 		dc.drawText(all.adjusted(0, kRulerHeight, 0, 0), Qt::AlignCenter, tr("Whole song overview"));
 		dc.setPen(frameCol);
 		dc.drawRoundedRect(all, 3, 3);
@@ -163,7 +169,7 @@ void MiniTimeline::paintEvent(QPaintEvent *)
 			break;
 		}
 	}
-	dc.setPen(QColor(90, 90, 90));
+	dc.setPen(scaleText);
 	int minor = (step >= 1 && step != 15) ? 5 : 2; // small ticks between the labels
 	for (int k = 0; k * step / minor <= seconds + 1e-9; k++)
 	{
@@ -187,7 +193,7 @@ void MiniTimeline::paintEvent(QPaintEvent *)
 			dc.drawText(QPointF(lx, fm.ascent()), label);
 		}
 	}
-	dc.setPen(QColor(200, 208, 220));
+	dc.setPen(scaleTick);
 	dc.drawLine(1, kRulerHeight + 1, width() - 2, kRulerHeight + 1);
 
 	// part of the song shown in the big view (when it does not show everything)

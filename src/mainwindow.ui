@@ -334,6 +334,16 @@
             </widget>
            </item>
            <item>
+            <widget class="QPushButton" name="cloneVoiceButton">
+             <property name="toolTip">
+              <string>A copy of the selected voice: its text, phrases, words, mouths and their places</string>
+             </property>
+             <property name="text">
+              <string>Clone</string>
+             </property>
+            </widget>
+           </item>
+           <item>
             <widget class="QPushButton" name="deleteVoiceButton">
              <property name="text">
               <string>Delete</string>

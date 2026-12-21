@@ -28,6 +28,7 @@ as <span style="color:#c77a20">palavras em laranja</span> e as <span style="colo
 <p>Use [[File]] → [[Open]] (Ctrl+O), ou simplesmente arraste um arquivo para a janela. O Papagayo lê sons <b>WAV</b>,
 <b>AIFF</b> e <b>MP3</b>, e os seus próprios projetos <b>.pgo</b>.</p>
 <p>Ao abrir uma <b>música</b> (e não um projeto .pgo), o Papagayo pergunta primeiro os <b>quadros por segundo</b> do novo projeto, com as opções habituais: 20 ou 40 para xLights (intervalo de 50 ms ou 25 ms), 24 para cinema, 25 ou 30 para vídeo… A última escolha é proposta. Depois ele oferece <b>salvar o projeto</b> na hora, ao lado da música e com o mesmo nome. <b>Cancelar</b> na primeira pergunta não abre nada.</p>
+<p>Para começar um novo projeto, use [[File]] → [[New Project...]] (Ctrl+N) e escolha a música: as perguntas acima vêm em seguida. Depois de salvar, o Papagayo oferece abrir um <b>arquivo de letra</b> (.txt, uma frase por linha): o texto vai direto para a voz.</p>
 {img:new_fps|A pergunta dos quadros por segundo de um novo projeto}
 {img:menu_file|O menu Arquivo e os projetos recentes}
 <ul>
@@ -61,6 +62,21 @@ O botão [[Breakdown]] recalcula a voz inteira (a sincronia ajustada à mão se 
 """),
 
 ("sincronia", "4. Ajustar a sincronia", """
+<h3>A sincronização automática</h3>
+<p>O botão [[Synchronize With the Sound...]] (ao lado de [[Breakdown]], também no menu [[Edit]]) escuta a música e posiciona sozinho as frases, as palavras e as bocas onde elas são ouvidas. Funciona em inglês, francês, espanhol e italiano, conforme o idioma da voz (embaixo à esquerda).</p>
+<ul>
+<li>Antes de começar, o Papagayo avisa que o ajuste já feito será substituído (a pergunta pode ser desativada: [[Ask Before Synchronizing]], menu [[Edit]]).</li>
+<li>Na primeira vez para um idioma, o Papagayo oferece baixar o modelo de reconhecimento de voz dele (cerca de 40 MB, uma única vez). Sem Internet, baixe-o em outro lugar e escolha [[I Already Have the .zip File...]].</li>
+<li>Com uma seleção In/Out, só as frases da seleção são sincronizadas.</li>
+<li>As palavras que o Papagayo não reconheceu ficam entre as vizinhas e <b>contornadas de vermelho</b>: confira-as e mova-as se precisar (o vermelho some assim que são movidas).</li>
+<li>Ctrl+Z desfaz toda a sincronização.</li>
+<li>Com música, o resultado é menos preciso: uma faixa só com a voz dá os melhores resultados. Marque [[Isolate the voice first (song with music; takes a while the first time)]] no aviso (ou [[Isolate the Voice Before Synchronizing]], menu [[Edit]]): o Papagayo tira primeiro o instrumental, com o modelo gratuito de isolamento de voz do Ultimate Vocal Remover (64 MB, baixado uma vez). Numa placa de vídeo (DirectX 12: NVIDIA, AMD, Intel) leva de alguns segundos a um ou dois minutos; só com o processador, vários minutos; a janela mostra onde é feito o cálculo e o tempo restante; depois a voz fica guardada ao lado da música (<i>música (voz).wav</i>) e as vezes seguintes são imediatas. O projeto mantém a música real.</li>
+</ul>
+{img:autosync_warning|O aviso antes de sincronizar}
+{img:autosync_model|Na primeira vez: o modelo do idioma}
+{img:autosync_result|O resultado}
+{img:autosync_waveform|As palavras não reconhecidas, contornadas de vermelho}
+<h3>Ajustar à mão</h3>
 <p>Arraste frases, palavras e bocas com o mouse para colocá-las exatamente sobre o som.
 Ao passar o mouse sobre uma frase ou palavra, <b>a parte que um clique pegaria fica mais escura</b>:</p>
 {img:hover_start|O início: estica}
@@ -70,10 +86,16 @@ Ao passar o mouse sobre uma frase ou palavra, <b>a parte que um clique pegaria f
 <li>Mover uma <b>frase</b> move também as suas palavras e bocas; esticar uma frase as redistribui.</li>
 <li>Mover uma <b>palavra</b> move as suas bocas; uma <b>boca</b> se move sozinha.</li>
 <li>Perto da borda da janela, a onda rola sozinha enquanto você arrasta.</li>
+<li>A <b>metade de cima de uma palavra</b> sempre a move inteira, mesmo uma curta; a metade de baixo estica as bordas.</li>
+<li>Enquanto uma frase está presa, duas finas <b>linhas verde-escuras</b> descem das pontas até a parte de baixo da onda (acima das bocas), para alinhá-la ao som.</li>
+<li>Enquanto você arrasta, <b>o cursor fica no lugar</b>, sem som: coloque-o primeiro no ponto certo e depois leve a palavra até ele.</li>
+<li>Se os pontos In e Out estão exatamente nas bordas das palavras, esticar a primeira ou a última palavra <b>leva a seleção junto</b>.</li>
 <li><b>Clique duplo</b> numa frase, palavra ou boca: o Papagayo a reproduz e depois volta o cursor para o início dela.</li>
 </ul>
 <p>Depois de mover uma frase, o Papagayo pergunta se você concorda; <b>Não</b> volta tudo como estava.
 Esta pergunta pode ser desativada (caixa embaixo) e reativada em [[Edit]] → [[Ask Before Moving a Phrase]].</p>
+<h3>Cadeados</h3>
+<p>Sincronizada ou posicionada à mão, uma frase pode ser travada: clique direito nela → [[Lock This Phrase]] (ou [[Edit]] → [[Lock the Phrases of the Selection]], Ctrl+L, para a seleção In/Out; [[Unlock the Phrases of the Selection]], Ctrl+Shift+L, os remove): um cadeado aparece no fim da frase e nada nela se move mais. Enquanto uma frase estiver travada, a sincronização não é possível: [[Unlock All Phrases]] remove os cadeados, e [[Breakdown]] também. Os cadeados são salvos com o projeto.</p>
 {img:question_phrase|A pergunta depois de mover uma frase}
 """),
 
@@ -121,6 +143,9 @@ Os mesmos comandos estão no menu [[Playback]].</p>
 <ul>
 <li><b>Arraste</b> na régua para selecionar (em azul); um <b>clique</b> define o ponto In,
 <b>Shift+clique</b> o ponto Out.</li>
+<li>Um segundo <b>clique</b>, à direita do ponto In, define ali o ponto Out. Depois de definidos In e Out, outros cliques na régua não mudam mais nada (clique direito → [[Clear Selection]] para recomeçar).</li>
+<li>Um <b>clique duplo</b> dentro da seleção (na régua, ou na onda entre as caixas) dá zoom nela.</li>
+<li>Os números da régua são <b>números de quadro</b> (a partir de 1). [[View]] → [[Ruler in Minutes:Seconds]] mostra tempos no lugar (onde cada quadro começa).</li>
 <li>Arraste as pequenas bandeiras azuis para ajustar In e Out.</li>
 <li>A reprodução fica então na seleção (e se repete se a repetição estiver ligada).</li>
 </ul>
@@ -149,7 +174,7 @@ o cursor vermelho, a seleção e uma moldura azul: a parte visível na janela gr
 <p>Um projeto pode ter várias vozes (por exemplo, um diálogo entre dois personagens).
 Cada voz tem o seu nome, o seu texto, o seu idioma de decomposição e a sua própria sincronia.</p>
 {img:voices|A lista de vozes}
-<p>[[New]] acrescenta uma voz, [[Delete]] remove a selecionada. Clique numa voz para exibi-la.</p>
+<p>[[New]] acrescenta uma voz (o Papagayo pede então o texto dela: [[Open a lyrics file (.txt)...]], [[Copy the text of the voice:]] outra voz que já tem texto, com o idioma dela, ou [[Leave it empty (type it later)]]), [[Delete]] remove a selecionada. Clique numa voz para exibi-la. [[Clone]] faz uma cópia da voz selecionada (texto, frases, palavras, bocas e suas posições), logo depois dela; [[Delete]] pede confirmação antes de remover uma voz.</p>
 """),
 
 ("exportar", "11. Quadros por segundo e exportação", """
@@ -177,10 +202,11 @@ Este tutorial acompanha o idioma da interface.</p>
 <tr><td class="key">Espaço</td><td class="what">Reproduzir / pausar</td></tr>
 <tr><td class="key">Home / End</td><td class="what">Ir para o início / o fim</td></tr>
 <tr><td class="key">L</td><td class="what">Repetição</td></tr>
+<tr><td class="key">1 2 3 4</td><td class="what">Velocidade de reprodução: 1×, ¾×, ½×, ¼×</td></tr>
 <tr><td class="key">Z</td><td class="what">Zoom na seleção</td></tr>
 <tr><td class="key">Shift+I / Shift+O</td><td class="what">Ir para o ponto In / Out</td></tr>
 <tr><td class="key">Ctrl + roda</td><td class="what">Zoom em volta do mouse</td></tr>
-<tr><td class="key">Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Abrir / Salvar / Fechar</td></tr>
+<tr><td class="key">Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Novo projeto / Abrir / Salvar / Fechar</td></tr>
 <tr><td class="key">Ctrl+Z / Ctrl+Y</td><td class="what">Desfazer / Refazer</td></tr>
 <tr><td class="key">F1</td><td class="what">Este tutorial</td></tr>
 </table>

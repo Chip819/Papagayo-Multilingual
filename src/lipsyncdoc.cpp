@@ -7,6 +7,7 @@
 #endif
 
 #include "lipsyncdoc.h"
+#include <QVector>
 #include "frenchbreakdown.h"
 #include "romancebreakdown.h"
 #include "personaldictionary.h"
@@ -31,6 +32,8 @@ LipsyncWord::LipsyncWord()
 	fEndFrame = 0;
 	fTop = fBottom = 0;
 	fFromDictionary = false;
+	fAutoGuessed = false;
+	fEdited = false;
 }
 
 LipsyncWord::~LipsyncWord()
@@ -146,6 +149,7 @@ LipsyncPhrase::LipsyncPhrase()
 	fStartFrame = 0;
 	fEndFrame = 0;
 	fTop = fBottom = 0;
+	fLocked = false;
 }
 
 LipsyncPhrase::~LipsyncPhrase()
@@ -223,6 +227,73 @@ void LipsyncPhrase::MoveWord(LipsyncWord *word, int32 delta)
 	word->Shift(delta);
 }
 
+void LipsyncPhrase::StretchWord(LipsyncWord *word, int32 end, const QList<int32> &frames, int32 oldEnd)
+{
+	int id = fWords.indexOf(word);
+	int32 n = word->fPhonemes.size();
+	// against the words next to it and the ends of the phrase (as RepositionWord)
+	if (id > 0 && word->fStartFrame < fWords[id - 1]->fEndFrame + 1)
+		word->fStartFrame = fWords[id - 1]->fEndFrame + 1;
+	if (id < fWords.size() - 1 && word->fEndFrame > fWords[id + 1]->fStartFrame - 1)
+		word->fEndFrame = fWords[id + 1]->fStartFrame - 1;
+	if (word->fStartFrame < fStartFrame)
+		word->fStartFrame = fStartFrame;
+	if (word->fEndFrame > fEndFrame)
+		word->fEndFrame = fEndFrame;
+	int32 minLength = word->MinLength();
+	if (word->fEndFrame - word->fStartFrame + 1 < minLength)
+	{
+		if (end == 0)
+			word->fStartFrame = word->fEndFrame - minLength + 1;
+		else
+			word->fEndFrame = word->fStartFrame + minLength - 1;
+	}
+	if (n == 0 || frames.size() != n)
+		return;
+	// mouths stuck together (on the same frame or on frames side by side) stay together:
+	// the group at the start follows the start, the group at the end follows the end
+	QList<int32> gap; // the space each mouth keeps after the one before it (0 if on the same frame)
+	gap << 0;
+	for (int32 i = 1; i < n; i++)
+		gap << ((frames[i] == frames[i - 1]) ? 0 : 1);
+	QList<int32> f = frames;
+	// the mouths stuck to the first one, and those stuck to the last one; when they are all
+	// stuck together, they belong to the start (they follow the start, not the end)
+	int32 startGroup = 1;
+	while (startGroup < n && frames[startGroup] - frames[startGroup - 1] <= 1)
+		startGroup++;
+	int32 endFirst = n - 1;
+	while (endFirst > 0 && frames[endFirst] - frames[endFirst - 1] <= 1)
+		endFirst--;
+	if (endFirst < startGroup)
+		endFirst = n; // (no group of its own at the end)
+	if (end == 0)
+	{
+		int32 delta = word->fStartFrame - frames[0];
+		for (int32 i = 0; i < startGroup; i++)
+			f[i] = frames[i] + delta;
+		for (int32 i = startGroup; i < n; i++) // the others stay, unless pushed
+			f[i] = PG_MAX(frames[i], f[i - 1] + gap[i]);
+	}
+	else if (endFirst < n)
+	{
+		int32 delta = word->fEndFrame - oldEnd;
+		// (the group does not go past the mouth before it, unless the end pushes it)
+		delta = PG_MAX(delta, frames[endFirst - 1] + gap[endFirst] - frames[endFirst]);
+		for (int32 i = endFirst; i < n; i++)
+			f[i] = frames[i] + delta;
+	}
+	// inside the word, in order
+	f[n - 1] = PG_MIN(f[n - 1], word->fEndFrame);
+	for (int32 i = n - 2; i >= 0; i--)
+		f[i] = PG_MIN(f[i], f[i + 1] - gap[i + 1]);
+	f[0] = PG_MAX(f[0], word->fStartFrame);
+	for (int32 i = 1; i < n; i++)
+		f[i] = PG_MAX(f[i], f[i - 1] + gap[i]);
+	for (int32 i = 0; i < n; i++)
+		word->fPhonemes[i]->fFrame = f[i];
+}
+
 void LipsyncPhrase::RepositionWord(LipsyncWord *word)
 {
 	int id = fWords.indexOf(word);
@@ -276,6 +347,15 @@ LipsyncVoice::LipsyncVoice(const QString &name)
 {
 	fName = name;
 	fLanguage = "EN";
+	fSynchronized = false;
+}
+
+bool LipsyncVoice::HasLockedPhrase() const
+{
+	for (const LipsyncPhrase *phrase : fPhrases)
+		if (phrase->fLocked)
+			return true;
+	return false;
 }
 
 LipsyncVoice::~LipsyncVoice()
@@ -462,6 +542,7 @@ void LipsyncVoice::RunBreakdown(QString language, int32 audioDuration, bool keep
 	// when asked to, reuse the phrases whose text did not change, so that the
 	// timing the user adjusted by hand is not thrown away on every keystroke
 	QList<LipsyncPhrase *>	oldPhrases = fPhrases;
+	QList<int32>			oldIndex;	// for each phrase: where it was before (-1: new)
 	QList<bool>				isNew;
 	int32					reusedCount = 0;
 	int32					searchFrom = 0;
@@ -474,10 +555,14 @@ void LipsyncVoice::RunBreakdown(QString language, int32 audioDuration, bool keep
 		{
 			for (int32 k = searchFrom; k < oldPhrases.size(); k++)
 			{
-				if (oldPhrases[k] && oldPhrases[k]->fText == lines.at(i) && oldPhrases[k]->fWords.size() > 0)
+				// (spaces added or removed between words change nothing)
+				if (oldPhrases[k] && oldPhrases[k]->fText.simplified() == lines.at(i).simplified()
+						&& oldPhrases[k]->fWords.size() > 0)
 				{
 					phrase = oldPhrases[k];
+					phrase->fText = lines.at(i);
 					oldPhrases[k] = NULL;
+					oldIndex << k;
 					searchFrom = k + 1;
 					break;
 				}
@@ -492,11 +577,59 @@ void LipsyncVoice::RunBreakdown(QString language, int32 audioDuration, bool keep
 		{
 			phrase = new LipsyncPhrase;
 			phrase->fText = lines.at(i);
-			phrase->RunBreakdown(language);
 			isNew << true;
+			oldIndex << -1;
 		}
 		fPhrases << phrase;
 	}
+
+	// A line that was changed (not added): between the same kept phrases there are as many
+	// old phrases left as changed lines. Each one keeps its place and its words: only the
+	// words that changed are replaced.
+	if (keepExistingTiming)
+	{
+		int32 i = 0;
+		while (i < fPhrases.size())
+		{
+			if (!isNew[i])
+			{
+				i++;
+				continue;
+			}
+			int32 j = i;
+			while (j < fPhrases.size() && isNew[j])
+				j++;
+			int32 from = (i > 0) ? oldIndex[i - 1] + 1 : 0;
+			int32 to = (j < fPhrases.size()) ? oldIndex[j] : oldPhrases.size();
+			QList<int32> left;
+			for (int32 k = from; k < to; k++)
+				if (oldPhrases[k] && !oldPhrases[k]->fWords.isEmpty())
+					left << k;
+			if (left.size() == j - i)
+				for (int32 n = 0; n < left.size(); n++)
+				{
+					LipsyncPhrase *old = oldPhrases[left[n]];
+					// (a line rewritten entirely, with no word in common, is a new phrase)
+					QStringList newTokens = fPhrases[i + n]->fText.simplified().split(' ');
+					bool common = false;
+					for (LipsyncWord *w : old->fWords)
+						common = common || newTokens.contains(w->fText);
+					if (!common)
+						continue;
+					oldPhrases[left[n]] = NULL;
+					EditPhraseWords(old, fPhrases[i + n]->fText, language);
+					delete fPhrases[i + n];
+					fPhrases[i + n] = old;
+					isNew[i + n] = false;
+					oldIndex[i + n] = left[n];
+					reusedCount++;
+				}
+			i = j;
+		}
+	}
+	for (int32 i = 0; i < fPhrases.size(); i++)
+		if (isNew[i])
+			fPhrases[i]->RunBreakdown(language);
 	qDeleteAll(oldPhrases); // phrases that were reused have been set to NULL above
 
 	// safety net: never keep a phrase that has no words
@@ -650,6 +783,199 @@ void LipsyncVoice::RepositionPhrase(LipsyncPhrase *phrase, int32 audioDuration)
 		phrase->fStartFrame = phrase->fEndFrame - 1;
 
 	LayoutPhrase(phrase);
+}
+
+void LipsyncVoice::EditPhraseWords(LipsyncPhrase *phrase, const QString &line, const QString &language)
+{
+	LipsyncPhrase fresh;
+	fresh.fText = line;
+	fresh.RunBreakdown(language);
+	QList<LipsyncWord *> oldWords = phrase->fWords;
+	QList<LipsyncWord *> newWords = fresh.fWords;
+	fresh.fWords.clear(); // (the words used are moved into the phrase; the others deleted below)
+	int32 n = oldWords.size(), m = newWords.size();
+
+	// the words that did not change: longest common sequence
+	QVector<QVector<int32>> lcs(n + 1, QVector<int32>(m + 1, 0));
+	for (int32 a = n - 1; a >= 0; a--)
+		for (int32 b = m - 1; b >= 0; b--)
+			lcs[a][b] = (oldWords[a]->fText == newWords[b]->fText) ? lcs[a + 1][b + 1] + 1
+																  : PG_MAX(lcs[a + 1][b], lcs[a][b + 1]);
+	// alignment: 'm' unchanged, 'd' old word gone, 'i' new word
+	QString ops;
+	{
+		int32 x = 0, y = 0;
+		while (x < n || y < m)
+		{
+			if (x < n && y < m && oldWords[x]->fText == newWords[y]->fText && lcs[x][y] == lcs[x + 1][y + 1] + 1)
+			{
+				ops += 'm';
+				x++;
+				y++;
+			}
+			else if (x < n && (y >= m || lcs[x + 1][y] >= lcs[x][y + 1]))
+			{
+				ops += 'd';
+				x++;
+			}
+			else
+			{
+				ops += 'i';
+				y++;
+			}
+		}
+	}
+	QList<LipsyncWord *> result;
+	QList<LipsyncWord *> toDelete;
+	int32 a = 0, b = 0, o = 0;
+	while (o < ops.size())
+	{
+		if (ops[o] == 'm')
+		{ // unchanged: the old word, as it is
+			result << oldWords[a];
+			toDelete << newWords[b];
+			a++;
+			b++;
+			o++;
+			continue;
+		}
+		// a run of changed words: old [a, a2) replaced by new [b, b2)
+		int32 a2 = a, b2 = b;
+		while (o < ops.size() && ops[o] != 'm')
+		{
+			if (ops[o] == 'd')
+				a2++;
+			else
+				b2++;
+			o++;
+		}
+		// the time they get: the time of the words they replace, or (only added words)
+		// the space between the words around them
+		int32 slotStart, slotEnd;
+		LipsyncWord *before = result.isEmpty() ? NULL : result.last();
+		LipsyncWord *after = (a2 < n) ? oldWords[a2] : NULL;
+		if (a2 > a)
+		{
+			slotStart = oldWords[a]->fStartFrame;
+			slotEnd = oldWords[a2 - 1]->fEndFrame;
+		}
+		else
+		{
+			slotStart = before ? before->fEndFrame + 1 : phrase->fStartFrame;
+			slotEnd = after ? after->fStartFrame - 1 : phrase->fEndFrame;
+			if (before && !after)
+				slotEnd = PG_MAX(slotEnd, phrase->fEndFrame);
+		}
+		for (int32 k = a; k < a2; k++)
+			toDelete << oldWords[k];
+		if (b2 > b)
+		{
+			int32 needed = 0, weight = 0;
+			for (int32 k = b; k < b2; k++)
+			{
+				needed += newWords[k]->MinLength();
+				weight += PG_MAX(1, newWords[k]->fPhonemes.size());
+			}
+			// not enough time: borrowed from the word before, then the word after
+			// (which then also changes: it is marked too)
+			int32 missing = needed - (slotEnd - slotStart + 1);
+			if (missing > 0 && before)
+			{
+				int32 take = PG_MIN(missing, before->fEndFrame - before->fStartFrame + 1 - before->MinLength());
+				if (take > 0)
+				{
+					before->fEndFrame -= take;
+					slotStart -= take;
+					before->fEdited = true;
+					missing -= take;
+				}
+			}
+			if (missing > 0 && after)
+			{
+				int32 take = PG_MIN(missing, after->fEndFrame - after->fStartFrame + 1 - after->MinLength());
+				if (take > 0)
+				{
+					after->fStartFrame += take;
+					slotEnd += take;
+					after->fEdited = true;
+					missing -= take;
+				}
+			}
+			if (missing > 0)
+				slotEnd += missing; // (still too short: the phrase gets longer)
+			int32 length = slotEnd - slotStart + 1;
+			int32 extra = length - needed, cur = slotStart, used = 0;
+			for (int32 k = b; k < b2; k++)
+			{
+				LipsyncWord *w = newWords[k];
+				used += PG_MAX(1, w->fPhonemes.size());
+				int32 end = slotStart + needed + extra * used / weight - 1;
+				int32 minEnd = cur + w->MinLength() - 1;
+				w->fStartFrame = cur;
+				w->fEndFrame = (k == b2 - 1) ? slotEnd : PG_MAX(minEnd, PG_MIN(end, slotEnd));
+				// (the words before it took at least their minimum: keep room for the next ones)
+				int32 restMin = 0;
+				for (int32 r = k + 1; r < b2; r++)
+					restMin += newWords[r]->MinLength();
+				w->fEndFrame = PG_MIN(w->fEndFrame, slotEnd - restMin);
+				w->fEndFrame = PG_MAX(w->fEndFrame, minEnd);
+				w->fEdited = true;
+				cur = w->fEndFrame + 1;
+				result << w;
+			}
+		}
+		a = a2;
+		b = b2;
+	}
+	qDeleteAll(toDelete);
+
+	phrase->fWords = result;
+	phrase->fText = line;
+	if (!result.isEmpty())
+	{
+		phrase->fStartFrame = PG_MIN(phrase->fStartFrame, result.first()->fStartFrame);
+		phrase->fEndFrame = PG_MAX(phrase->fEndFrame, result.last()->fEndFrame);
+	}
+	// the mouths of the new words (and of a word that lent them time) are spread inside them
+	for (int32 k = 0; k < result.size(); k++)
+		if (result[k]->fEdited)
+		{
+			LipsyncWord *w = result[k];
+			int32 frames = w->fEndFrame - w->fStartFrame + 1;
+			int32 count = w->fPhonemes.size();
+			for (int32 p = 0; p < count; p++)
+				w->fPhonemes[p]->fFrame = w->fStartFrame + (frames * p) / PG_MAX(1, count);
+		}
+}
+
+void LipsyncVoice::StretchPhraseStart(LipsyncPhrase *phrase, int32 frame)
+{
+	int id = fPhrases.indexOf(phrase);
+	if (id < 0 || phrase->fWords.isEmpty())
+		return;
+	LipsyncWord *first = phrase->fWords.first();
+	int32 minStart = (id > 0) ? fPhrases[id - 1]->fEndFrame + 1 : 0;
+	int32 maxStart = first->fEndFrame - first->MinLength() + 1;
+	frame = PG_MIN(frame, maxStart);
+	frame = PG_MAX(frame, minStart);
+	phrase->fStartFrame = frame;
+	first->fStartFrame = frame;
+	phrase->RepositionWord(first); // (its mouths are spread again inside it)
+}
+
+void LipsyncVoice::StretchPhraseEnd(LipsyncPhrase *phrase, int32 frame, int32 audioDuration)
+{
+	int id = fPhrases.indexOf(phrase);
+	if (id < 0 || phrase->fWords.isEmpty())
+		return;
+	LipsyncWord *last = phrase->fWords.last();
+	int32 maxEnd = (id < fPhrases.size() - 1) ? fPhrases[id + 1]->fStartFrame - 1 : PG_MAX(audioDuration, phrase->fEndFrame);
+	int32 minEnd = last->fStartFrame + last->MinLength() - 1;
+	frame = PG_MAX(frame, minEnd);
+	frame = PG_MIN(frame, maxEnd);
+	phrase->fEndFrame = frame;
+	last->fEndFrame = frame;
+	phrase->RepositionWord(last);
 }
 
 void LipsyncVoice::MovePhrase(LipsyncPhrase *phrase, int32 delta, int32 audioDuration)
@@ -1260,6 +1586,8 @@ bool LipsyncDoc::Save()
 		fVoices[i]->Save(out);
 	}
 	WriteVoiceLanguages(out);
+	WritePhraseLocks(out);
+	WriteEditedWords(out);
 	if (fInFrame >= 0 || fOutFrame >= 0)
 		out << "play_region " << fInFrame << ' ' << fOutFrame << '\n';
 
@@ -1284,6 +1612,8 @@ QString LipsyncDoc::SaveState()
 	for (int i = 0; i < fVoices.size(); i++)
 		fVoices[i]->Save(out);
 	WriteVoiceLanguages(out);
+	WritePhraseLocks(out);
+	WriteEditedWords(out);
 	// the In/Out points are part of the undo history (Ctrl+Z after Clear Selection...)
 	out << "play_region " << fInFrame << ' ' << fOutFrame << '\n';
 	out.flush();
@@ -1388,8 +1718,47 @@ void LipsyncDoc::WriteVoiceLanguages(QTextStream &out)
 		out << '\t' << fVoices[i]->fLanguage << '\n';
 }
 
+// The padlocks, after the voices too: one line per voice, "1" if it was synchronized with the
+// sound ("0" otherwise), then the numbers of its locked phrases.
+void LipsyncDoc::WritePhraseLocks(QTextStream &out)
+{
+	out << "phrase_locks" << '\n';
+	for (int i = 0; i < fVoices.size(); i++)
+	{
+		out << '\t' << (fVoices[i]->fSynchronized ? 1 : 0);
+		for (int p = 0; p < fVoices[i]->fPhrases.size(); p++)
+			if (fVoices[i]->fPhrases[p]->fLocked)
+				out << ' ' << p;
+		out << '\n';
+	}
+}
+
+// The words changed in the spoken text (red frame), one line per voice: "phrase:word" pairs.
+void LipsyncDoc::WriteEditedWords(QTextStream &out)
+{
+	bool any = false;
+	for (LipsyncVoice *v : fVoices)
+		for (LipsyncPhrase *p : v->fPhrases)
+			for (LipsyncWord *w : p->fWords)
+				any = any || w->fEdited;
+	if (!any)
+		return;
+	out << "edited_words" << '\n';
+	for (LipsyncVoice *v : fVoices)
+	{
+		out << '\t';
+		for (int p = 0; p < v->fPhrases.size(); p++)
+			for (int w = 0; w < v->fPhrases[p]->fWords.size(); w++)
+				if (v->fPhrases[p]->fWords[w]->fEdited)
+					out << ' ' << p << ':' << w;
+		out << '\n';
+	}
+}
+
 // Optional sections after the voices (files from older versions have none):
 //   voice_languages      followed by one language code per voice
+//   phrase_locks         followed by one line per voice (see WritePhraseLocks)
+//   edited_words         followed by one line per voice (see WriteEditedWords)
 //   play_region in out   the In/Out points of the timeline (-1 = not set)
 void LipsyncDoc::ReadExtraSections(QTextStream &in)
 {
@@ -1404,6 +1773,32 @@ void LipsyncDoc::ReadExtraSections(QTextStream &in)
 				if (Languages().contains(language))
 					fVoices[i]->fLanguage = language;
 			}
+		}
+		else if (line == "phrase_locks")
+		{
+			for (int i = 0; i < fVoices.size() && !in.atEnd(); i++)
+			{
+				QStringList parts = in.readLine().split(' ', Qt::SkipEmptyParts);
+				LipsyncVoice *voice = fVoices[i];
+				voice->fSynchronized = !parts.isEmpty() && parts.first().trimmed() == "1";
+				for (int k = 1; k < parts.size(); k++)
+				{
+					int p = parts.at(k).toInt();
+					if (p >= 0 && p < voice->fPhrases.size())
+						voice->fPhrases[p]->fLocked = true;
+				}
+			}
+		}
+		else if (line == "edited_words")
+		{
+			for (int i = 0; i < fVoices.size() && !in.atEnd(); i++)
+				for (const QString &pair : in.readLine().split(' ', Qt::SkipEmptyParts))
+				{
+					int p = pair.section(':', 0, 0).toInt(), w = pair.section(':', 1, 1).toInt();
+					if (pair.contains(':') && p >= 0 && p < fVoices[i]->fPhrases.size()
+							&& w >= 0 && w < fVoices[i]->fPhrases[p]->fWords.size())
+						fVoices[i]->fPhrases[p]->fWords[w]->fEdited = true;
+				}
 		}
 		else if (line.startsWith("play_region"))
 		{

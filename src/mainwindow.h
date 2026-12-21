@@ -27,6 +27,8 @@ public:
 
 public:
 	void OpenFile(QString filePath);
+	void OfferLastProject();		// at startup: "Open the last project?"
+	QString LastProject() const;
 	bool IsOKToCloseDocument();
 	void RestoreSettings();
 	void SaveSettings();
@@ -53,6 +55,7 @@ private slots:
 	void onStop();
 	void onFpsEdited();
 	void onNewVoice();
+	void onCloneVoice();
 	void onDeleteVoice();
 	void onVoiceSelected(QListWidgetItem *item);
 	void onVoiceItemChanged(QListWidgetItem *item);
@@ -68,6 +71,9 @@ private slots:
 	void onLanguageChanged(int index);
 	void onSpeedChanged(int index);
 	void onPersonalDictionary();
+	void onAutoSync();
+	void SyncPhrase(LipsyncPhrase *phrase);
+	void onFileNewProject();
 	void onFileClose();
 	void onRecentMenu();
 	void onOpenRecent();
@@ -78,18 +84,55 @@ private slots:
 	void onAutoSave();
 
 private:
-	MiniTimeline	*fMiniTimeline; // overview of the whole song
+	MiniTimeline	*fMiniTimeline = nullptr; // overview of the whole song
 	// texts set by the code, translated again when the interface language changes
 	QAction *fUndoAction, *fRedoAction, *fAskMoveAction, *fDictionaryAction, *fAutoLanguageAction;
+	QAction *fActAutoSync;			// automatic synchronization with the sound (Vosk)
+	QAction *fActAskAutoSync, *fActIsolateVoice, *fActLockSelection, *fActUnlockSelection, *fActUnlockAll, *fActSpeed[4], *fActRulerTime, *fActNewProject;
+	class QPushButton *fAutoSyncButton = nullptr;
 	QMenu *fPlayMenu, *fViewMenu, *fInterfaceMenu;
 	QList<QAction *> fLanguageActions;
-	class HelpWindow *fHelpWindow;
 	QAction *fActTutorial;
-public:
-	HelpWindow *Help() const { return fHelpWindow; } // (for the tests)
+	QAction *fActStep[4];	// previous / next frame, back / forward one second
+	QMenu *fThemeMenu;
+	QMenu *fMouthSetsMenu = nullptr;
+	class QSplitter *fMainSplitter = nullptr;
+	class UpdateCheck *fUpdateCheck = nullptr;
+	QAction *fActCheckUpdates = nullptr;
+	QAction *fActUpdatesAtStart = nullptr;
+	bool fPushingText = false;	// a typing step is being pushed
+	bool fTextBreak = true;		// the next typing starts a new undo step (after an undo, a redo, another edit)
+	LipsyncPhrase *fSyncOnly = nullptr; // Synchronize This Phrase: the only phrase placed again
+	class QSplitter *fBottomSplitter = nullptr;
+	QAction *fActResetLayout = nullptr;
+	class QGroupBox *fMouthGroup = nullptr;
+	class QLabel *fMouthSetLabel = nullptr;
+	class MouthDock *fMouthDock = nullptr;
+	QAction *fActOfferLast = nullptr;
+	QAction *fActAddMouthSet = nullptr;
+	QAction *fActRemoveMouthSet = nullptr;
+	QAction *fActMouthTemplate = nullptr;
+	QAction *fThemeActions[3];
+	bool fStylesDark = false;
 private:
 	void RetranslateTexts();
+	void ApplyThemeStyles();
+	void SetupLayout();
+	void ResetLayout();
+	void UpdateMouthMinimum();
+	void RebuildMouthList();
+	void SelectMouthSet(int i);
+	void UpdateMouthSetActions();
+	void onAddMouthSet();
+	void onMouthSetTemplate();
 	void RetranslateUndo();
+	QStringList SpokenLines(const QString &text) const;
+	QList<int> MatchLines(const QStringList &lines) const;
+	QStringList LockedPhrasesLost(const QString &newText) const;
+	QString NoRoomFor(const QString &newText) const;
+	int AudioFrames() const;
+	void RefuseTextEdit(const QString &message, const QString &line);
+	void UpdateLockedHighlight();
 protected:
 	void changeEvent(QEvent *event);
 private:
@@ -108,6 +151,10 @@ private:
 	void AddRecentFile(const QString &path);
 	int LocateMissingAudio(LipsyncDoc *doc);
 	int AskNewProjectFps(const QString &audioName);
+	void AskOpenLyrics();
+	void OpenLyricsFile();
+	void AskNewVoiceText();
+	void ShowCurrentVoice();
 	void SaveAsDialog(const QString &title);
 	void CloseDocument();
 	void ShowCurrentVoiceLanguage();

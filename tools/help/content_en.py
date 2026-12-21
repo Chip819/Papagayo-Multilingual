@@ -28,6 +28,7 @@ the <span style="color:#c77a20">words in orange</span> and the <span style="colo
 <p>Use [[File]] → [[Open]] (Ctrl+O), or simply drop a file on the window. Papagayo reads <b>WAV</b>, <b>AIFF</b> and
 <b>MP3</b> sounds, and its own <b>.pgo</b> projects.</p>
 <p>When you open a <b>song</b> (not a .pgo project), Papagayo first asks for the <b>frames per second</b> of the new project, with the usual choices: 20 or 40 for xLights (50 ms or 25 ms timing), 24 for film, 25 or 30 for video… The last choice is proposed. It then offers to <b>save the project</b> right away, next to the song and with the same name. <b>Cancel</b> in the first question opens nothing.</p>
+<p>To start a new project, use [[File]] → [[New Project...]] (Ctrl+N) and choose the song: the questions above follow. After saving, Papagayo offers to open a <b>lyrics file</b> (.txt, one phrase per line): its text goes straight into the voice.</p>
 {img:new_fps|The frame-rate question for a new project}
 {img:menu_file|The File menu and its recent projects}
 <ul>
@@ -61,6 +62,21 @@ The [[Breakdown]] button recomputes the whole voice (timing adjusted by hand is 
 """),
 
 ("timing", "4. Adjusting the timing", """
+<h3>Automatic synchronization</h3>
+<p>The [[Synchronize With the Sound...]] button (next to [[Breakdown]], also in the [[Edit]] menu) listens to the song and places the phrases, words and mouths by itself, where they are heard. It works in English, French, Spanish and Italian, following the language of the voice (bottom left).</p>
+<ul>
+<li>Before starting, Papagayo warns that the timing done so far will be replaced (the question can be turned off: [[Ask Before Synchronizing]], [[Edit]] menu).</li>
+<li>The first time for a language, Papagayo offers to download its speech recognition model (about 40 MB, only once). Without Internet, download it elsewhere and choose [[I Already Have the .zip File...]].</li>
+<li>With an In/Out selection, only the phrases of the selection are synchronized.</li>
+<li>The words Papagayo did not recognize are placed between their neighbours and <b>outlined in red</b>: check them and move them if needed (the red goes away as soon as you move them).</li>
+<li>Ctrl+Z undoes the whole synchronization.</li>
+<li>With music, the result is less precise: a track of the voice alone gives the best results. Tick [[Isolate the voice first (song with music; takes a while the first time)]] in the warning (or [[Isolate the Voice Before Synchronizing]], [[Edit]] menu): Papagayo first removes the music, with the free voice isolation model of Ultimate Vocal Remover (64 MB, downloaded once). On a graphics card (DirectX 12: NVIDIA, AMD, Intel) it takes from a few seconds to a minute or two; on the processor alone, several minutes; the window shows where it runs and the time left; the voice is then kept next to the song (<i>song (voice).wav</i>) and the next times are immediate. The project keeps the real song.</li>
+</ul>
+{img:autosync_warning|The warning before synchronizing}
+{img:autosync_model|The first time: the model of the language}
+{img:autosync_result|The result}
+{img:autosync_waveform|The words not recognized, outlined in red}
+<h3>Adjusting by hand</h3>
 <p>Drag phrases, words and mouths with the mouse to put them exactly on the sound.
 When the mouse is over a phrase or a word, <b>the part a click would grab turns darker</b>:</p>
 {img:hover_start|The start: stretch it}
@@ -70,10 +86,16 @@ When the mouse is over a phrase or a word, <b>the part a click would grab turns 
 <li>Moving a <b>phrase</b> also moves its words and mouths; stretching a phrase spreads them again.</li>
 <li>Moving a <b>word</b> moves its mouths; a <b>mouth</b> moves on its own.</li>
 <li>Near the edge of the window, the waveform scrolls by itself while you drag.</li>
+<li>The <b>upper half of a word</b> always moves it whole, even a short one; its lower half stretches its edges.</li>
+<li>While a phrase is held, two thin <b>dark green lines</b> go down from its ends to the bottom of the waveform (above the mouths), to line it up with the sound.</li>
+<li>While you drag, <b>the cursor stays where it is</b>, without sound: put it on the right spot first, then bring the word against it.</li>
+<li>If the In and Out points sit exactly on the edges of the words, stretching the first or the last word <b>takes the selection with it</b>.</li>
 <li><b>Double-click</b> a phrase, word or mouth: Papagayo plays it, then puts the cursor back at its start.</li>
 </ul>
 <p>After a phrase was moved, Papagayo asks whether you agree; <b>No</b> puts everything back.
 This question can be turned off (box at the bottom) and on again with [[Edit]] → [[Ask Before Moving a Phrase]].</p>
+<h3>Padlocks</h3>
+<p>Synchronized or placed by hand, a phrase can be locked: right-click on it → [[Lock This Phrase]] (or [[Edit]] → [[Lock the Phrases of the Selection]], Ctrl+L, for the In/Out selection; [[Unlock the Phrases of the Selection]], Ctrl+Shift+L, removes them): a padlock appears at its end and nothing in it can move any more. While a phrase is locked, the synchronization is not possible: [[Unlock All Phrases]] removes the padlocks, and so does [[Breakdown]]. Padlocks are saved with the project.</p>
 {img:question_phrase|The question after moving a phrase}
 """),
 
@@ -120,6 +142,9 @@ The same commands are in the [[Playback]] menu.</p>
 <p>The <b>ruler</b> at the top of the timeline chooses the part you work on:</p>
 <ul>
 <li><b>Drag</b> in the ruler to select (in blue); a <b>click</b> sets the In point, <b>Shift+click</b> the Out point.</li>
+<li>A second <b>click</b>, to the right of the In point, sets the Out point there. Once In and Out are set, other clicks in the ruler change nothing (right-click → [[Clear Selection]] to start again).</li>
+<li>A <b>double-click</b> inside the selection (in the ruler, or in the waveform between the boxes) zooms on it.</li>
+<li>The numbers of the ruler are <b>frame numbers</b> (from 1). [[View]] → [[Ruler in Minutes:Seconds]] shows times instead (where each frame starts).</li>
 <li>Drag the small blue flags to adjust In and Out.</li>
 <li>Playback then stays in the selection (and loops if the loop is on).</li>
 </ul>
@@ -148,7 +173,7 @@ seconds, the red cursor, the selection, and a blue frame: the part shown in the 
 <p>A project can hold several voices (for example a dialogue between two characters).
 Each voice has its own name, text, breakdown language and timing.</p>
 {img:voices|The list of voices}
-<p>[[New]] adds a voice, [[Delete]] removes the selected one. Click a voice to show it.</p>
+<p>[[New]] adds a voice (Papagayo then asks for its text: [[Open a lyrics file (.txt)...]], [[Copy the text of the voice:]] another voice that already has text, with its language, or [[Leave it empty (type it later)]]), [[Delete]] removes the selected one. Click a voice to show it. [[Clone]] makes a copy of the selected voice (text, phrases, words, mouths and their places), placed right after it; [[Delete]] asks before removing a voice.</p>
 """),
 
 ("export", "11. Frames per second and export", """
@@ -176,10 +201,11 @@ This tutorial follows the interface language.</p>
 <tr><td class="key">Space</td><td class="what">Play / pause</td></tr>
 <tr><td class="key">Home / End</td><td class="what">Go to the start / the end</td></tr>
 <tr><td class="key">L</td><td class="what">Loop</td></tr>
+<tr><td class="key">1 2 3 4</td><td class="what">Playback speed: 1×, ¾×, ½×, ¼×</td></tr>
 <tr><td class="key">Z</td><td class="what">Zoom to the selection</td></tr>
 <tr><td class="key">Shift+I / Shift+O</td><td class="what">Go to the In / Out point</td></tr>
 <tr><td class="key">Ctrl + mouse wheel</td><td class="what">Zoom around the mouse</td></tr>
-<tr><td class="key">Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Open / Save / Close</td></tr>
+<tr><td class="key">Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">New project / Open / Save / Close</td></tr>
 <tr><td class="key">Ctrl+Z / Ctrl+Y</td><td class="what">Undo / Redo</td></tr>
 <tr><td class="key">F1</td><td class="what">This tutorial</td></tr>
 </table>

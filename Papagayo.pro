@@ -4,7 +4,7 @@
 #
 #-------------------------------------------------
 
-QT       += core gui multimedia
+QT       += core gui multimedia network
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -12,11 +12,12 @@ TARGET = Papagayo
 TEMPLATE = app
 
 # version shown in About and given to the final version (zip, installer)
-PAPAGAYO_VERSION = 2.1
+PAPAGAYO_VERSION = 3.0
 DEFINES += PAPAGAYO_VERSION_NUMBER=$$PAPAGAYO_VERSION
 
 
 SOURCES += src/main.cpp \
+	src/updatecheck.cpp \
     src/mainwindow.cpp \
     src/lipsyncdoc.cpp \
     src/waveformview.cpp \
@@ -28,9 +29,13 @@ SOURCES += src/main.cpp \
     src/minitimeline.cpp \
     src/uilanguage.cpp \
     src/helpwindow.cpp \
+    src/theme.cpp \
+    src/mouthdock.cpp \
     src/mp3decoder.cpp \
     src/personaldictionary.cpp \
-    src/personaldictionarydialog.cpp
+    src/personaldictionarydialog.cpp \
+    src/autosync.cpp \
+    src/voiceisolator.cpp
 
 INCLUDEPATH += src
 
@@ -46,6 +51,9 @@ contains(QT_ARCH, x86_64) {
 	SNDFILE_DIR = $$PWD/libsndfile_1.0.25/Win32
 }
 INCLUDEPATH += $$SNDFILE_DIR/include
+
+# the default web browser, for the user guide (AssocQueryString)
+LIBS += -lshlwapi
 
 win32-g++ {
 	# MinGW (the compiler installed with Qt) links directly against the DLL
@@ -63,6 +71,26 @@ CONFIG(debug, debug|release) {
 	EXE_DIR = $$OUT_PWD/release
 }
 QMAKE_POST_LINK += $$QMAKE_COPY $$shell_quote($$shell_path($$SNDFILE_DIR/bin/libsndfile-1.dll)) $$shell_quote($$shell_path($$EXE_DIR))
+
+# AUTOMATIC SYNCHRONIZATION (Vosk): the small listening program papagayo-vosk.exe is compiled
+# (plain C, with the same compiler) into the "vosk" folder next to Papagayo.exe, with libvosk.dll
+# and its own runtime DLLs (vosk/win64). They stay in their folder: they differ from Qt's.
+NL = $$escape_expand(\\n\\t)
+VOSK_OUT = $$shell_path($$EXE_DIR/vosk)
+win32-g++ {
+	QMAKE_POST_LINK += $$NL if not exist \"$$VOSK_OUT\" mkdir \"$$VOSK_OUT\"
+	QMAKE_POST_LINK += $$NL $$QMAKE_CC -O2 -municode -static -o \"$$VOSK_OUT\\papagayo-vosk.exe\" \"$$shell_path($$PWD/vosk/papagayo-vosk.c)\"
+	QMAKE_POST_LINK += $$NL copy /y \"$$shell_path($$PWD/vosk/win64)\\*.*\" \"$$VOSK_OUT\" >nul
+}
+
+# VOICE ISOLATION (before synchronizing): the small program papagayo-vocals.exe is compiled the same
+# way into the "vocals" folder, with onnxruntime.dll (ONNX Runtime, MIT, Microsoft: vocals/win64).
+VOCALS_OUT = $$shell_path($$EXE_DIR/vocals)
+win32-g++ {
+	QMAKE_POST_LINK += $$NL if not exist \"$$VOCALS_OUT\" mkdir \"$$VOCALS_OUT\"
+	QMAKE_POST_LINK += $$NL $$QMAKE_CC -O2 -municode -static -I\"$$shell_path($$PWD/vocals/include)\" -o \"$$VOCALS_OUT\\papagayo-vocals.exe\" \"$$shell_path($$PWD/vocals/papagayo-vocals.c)\"
+	QMAKE_POST_LINK += $$NL copy /y \"$$shell_path($$PWD/vocals/win64)\\*.*\" \"$$VOCALS_OUT\" >nul
+}
 
 # FINAL VERSION (Release only): after each Release build, the folder
 #   Version-finale\Papagayo   (in the project folder)
@@ -87,6 +115,8 @@ CONFIG(release, debug|release) {
 	QMAKE_POST_LINK += $$NL xcopy /e /i /y /q \"$$shell_path($$PWD/installer/Papagayo/Tutorial Files)\" \"$$FINAL_DIR\Exemples\" >nul
 	QMAKE_POST_LINK += $$NL copy /y \"$$shell_path($$PWD/LICENSE)\" \"$$FINAL_DIR\LICENSE.txt\" >nul
 	QMAKE_POST_LINK += $$NL copy /y \"$$shell_path($$PWD/win/LISEZMOI.txt)\" \"$$FINAL_DIR\" >nul
+	QMAKE_POST_LINK += $$NL xcopy /e /i /y /q \"$$VOSK_OUT\" \"$$FINAL_DIR\\vosk\" >nul
+	QMAKE_POST_LINK += $$NL xcopy /e /i /y /q \"$$VOCALS_OUT\" \"$$FINAL_DIR\\vocals\" >nul
 	QMAKE_POST_LINK += $$NL if exist \"$$FINAL_ROOT\Papagayo-$$PG_VERSION-portable.zip\" del /q \"$$FINAL_ROOT\Papagayo-$$PG_VERSION-portable.zip\"
 	QMAKE_POST_LINK += $$NL cd /d \"$$FINAL_ROOT\" && tar -a -c -f \"Papagayo-$$PG_VERSION-portable.zip\" Papagayo
 	QMAKE_POST_LINK += $$NL if exist \"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe\" (\"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"C:\Program Files (x86)\Inno Setup 6\ISCC.exe\" (\"C:\Program Files (x86)\Inno Setup 6\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"%LOCALAPPDATA%\Programs\Inno Setup 7\ISCC.exe\" (\"%LOCALAPPDATA%\Programs\Inno Setup 7\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"C:\Program Files\Inno Setup 7\ISCC.exe\" (\"C:\Program Files\Inno Setup 7\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else if exist \"C:\Program Files (x86)\Inno Setup 7\ISCC.exe\" (\"C:\Program Files (x86)\Inno Setup 7\ISCC.exe\" /Q /DMyAppVersion=$$PG_VERSION \"$$PG_ISS\") else echo Inno Setup not found: no installer, portable zip only
@@ -189,6 +219,7 @@ INCLUDEPATH += libsndfile_1.0.19
 }
 
 HEADERS += src/mainwindow.h \
+	src/updatecheck.h \
     src/lipsyncdoc.h \
     src/waveformview.h \
     src/audioextractor.h \
@@ -200,11 +231,15 @@ HEADERS += src/mainwindow.h \
     src/minitimeline.h \
     src/uilanguage.h \
     src/helpwindow.h \
+    src/theme.h \
+    src/mouthdock.h \
     src/mp3decoder.h \
     src/personaldictionary.h \
     src/personaldictionarydialog.h \
     src/minimp3/minimp3.h \
-    src/minimp3/minimp3_ex.h
+    src/minimp3/minimp3_ex.h \
+    src/autosync.h \
+    src/voiceisolator.h
 
 FORMS += src/mainwindow.ui \
     src/breakdowndialog.ui

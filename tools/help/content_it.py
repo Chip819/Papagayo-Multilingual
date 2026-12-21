@@ -28,6 +28,7 @@ le <span style="color:#c77a20">parole in arancione</span> e le <span style="colo
 <p>Usate [[File]] → [[Open]] (Ctrl+O), oppure trascinate semplicemente un file nella finestra. Papagayo legge suoni
 <b>WAV</b>, <b>AIFF</b> e <b>MP3</b>, e i propri progetti <b>.pgo</b>.</p>
 <p>Quando aprite una <b>canzone</b> (e non un progetto .pgo), Papagayo chiede prima i <b>fotogrammi al secondo</b> del nuovo progetto, con le scelte abituali: 20 o 40 per xLights (intervallo di 50 ms o 25 ms), 24 per il cinema, 25 o 30 per il video… Viene proposta l'ultima scelta. Poi propone di <b>salvare il progetto</b> subito, accanto alla canzone e con lo stesso nome. <b>Annulla</b> alla prima domanda non apre nulla.</p>
+<p>Per iniziare un nuovo progetto, usate [[File]] → [[New Project...]] (Ctrl+N) e scegliete la canzone: seguono le domande qui sopra. Dopo il salvataggio, Papagayo propone di aprire un <b>file di testo della canzone</b> (.txt, una frase per riga): il suo testo va direttamente nella voce.</p>
 {img:new_fps|La domanda dei fotogrammi al secondo per un nuovo progetto}
 {img:menu_file|Il menu File e i progetti recenti}
 <ul>
@@ -61,6 +62,21 @@ Il pulsante [[Breakdown]] ricalcola tutta la voce (la sincronizzazione regolata 
 """),
 
 ("sincronizzazione", "4. Regolare la sincronizzazione", """
+<h3>La sincronizzazione automatica</h3>
+<p>Il pulsante [[Synchronize With the Sound...]] (accanto a [[Breakdown]], anche nel menu [[Edit]]) ascolta la canzone e colloca da solo frasi, parole e bocche dove si sentono. Funziona in inglese, francese, spagnolo e italiano, secondo la lingua della voce (in basso a sinistra).</p>
+<ul>
+<li>Prima di iniziare, Papagayo avvisa che la temporizzazione già fatta sarà sostituita (la domanda si può disattivare: [[Ask Before Synchronizing]], menu [[Edit]]).</li>
+<li>La prima volta per una lingua, Papagayo propone di scaricare il suo modello di riconoscimento vocale (circa 40 MB, una sola volta). Senza Internet, scaricatelo altrove e scegliete [[I Already Have the .zip File...]].</li>
+<li>Con una selezione In/Out, vengono sincronizzate solo le frasi della selezione.</li>
+<li>Le parole che Papagayo non ha riconosciuto sono collocate tra le vicine e <b>contornate di rosso</b>: controllatele e spostatele se serve (il rosso sparisce appena le si sposta).</li>
+<li>Ctrl+Z annulla tutta la sincronizzazione.</li>
+<li>Con la musica il risultato è meno preciso: una traccia della sola voce dà i risultati migliori. Spuntate [[Isolate the voice first (song with music; takes a while the first time)]] nell'avviso (o [[Isolate the Voice Before Synchronizing]], menu [[Edit]]): Papagayo toglie prima la musica, con il modello gratuito di isolamento della voce di Ultimate Vocal Remover (64 MB, scaricato una volta). Su una scheda grafica (DirectX 12: NVIDIA, AMD, Intel) ci vogliono da pochi secondi a un paio di minuti; con il solo processore, diversi minuti; la finestra indica dove si fa il calcolo e il tempo rimanente; poi la voce è conservata accanto alla canzone (<i>canzone (voce).wav</i>) e le volte successive sono immediate. Il progetto conserva la canzone vera.</li>
+</ul>
+{img:autosync_warning|L'avviso prima di sincronizzare}
+{img:autosync_model|La prima volta: il modello della lingua}
+{img:autosync_result|Il risultato}
+{img:autosync_waveform|Le parole non riconosciute, contornate di rosso}
+<h3>Regolare a mano</h3>
 <p>Trascinate frasi, parole e bocche con il mouse per metterle esattamente sul suono.
 Passando il mouse su una frase o una parola, <b>la parte che un clic afferrerebbe diventa più scura</b>:</p>
 {img:hover_start|L'inizio: si allunga}
@@ -70,10 +86,16 @@ Passando il mouse su una frase o una parola, <b>la parte che un clic afferrerebb
 <li>Spostare una <b>frase</b> sposta anche le sue parole e bocche; allungare una frase le ridistribuisce.</li>
 <li>Spostare una <b>parola</b> sposta le sue bocche; una <b>bocca</b> si sposta da sola.</li>
 <li>Vicino al bordo della finestra, l'onda scorre da sola mentre trascinate.</li>
+<li>La <b>metà superiore di una parola</b> la sposta sempre intera, anche se è corta; la metà inferiore ne allunga i bordi.</li>
+<li>Mentre una frase è tenuta, due sottili <b>linee verde scuro</b> scendono dalle sue estremità fino in fondo all'onda (sopra le bocche), per allinearla al suono.</li>
+<li>Mentre trascinate, <b>il cursore resta al suo posto</b>, senza suono: mettetelo prima nel punto giusto, poi portate la parola contro di esso.</li>
+<li>Se i punti In e Out sono esattamente sui bordi delle parole, allungare la prima o l'ultima parola <b>porta con sé la selezione</b>.</li>
 <li><b>Doppio clic</b> su una frase, una parola o una bocca: Papagayo la riproduce, poi riporta il cursore al suo inizio.</li>
 </ul>
 <p>Dopo lo spostamento di una frase, Papagayo chiede se siete d'accordo; <b>No</b> rimette tutto a posto.
 Questa domanda si può disattivare (casella in basso) e riattivare con [[Edit]] → [[Ask Before Moving a Phrase]].</p>
+<h3>I lucchetti</h3>
+<p>Sincronizzata o collocata a mano, una frase può essere bloccata: clic destro su di essa → [[Lock This Phrase]] (oppure [[Edit]] → [[Lock the Phrases of the Selection]], Ctrl+L, per la selezione In/Out; [[Unlock the Phrases of the Selection]], Ctrl+Maiusc+L, li toglie): compare un lucchetto alla fine della frase e niente vi si sposta più. Finché una frase è bloccata, la sincronizzazione non è possibile: [[Unlock All Phrases]] toglie i lucchetti, e anche [[Breakdown]]. I lucchetti sono salvati con il progetto.</p>
 {img:question_phrase|La domanda dopo lo spostamento di una frase}
 """),
 
@@ -121,6 +143,9 @@ Gli stessi comandi sono nel menu [[Playback]].</p>
 <ul>
 <li><b>Trascinate</b> nel righello per selezionare (in blu); un <b>clic</b> imposta il punto In,
 <b>Maiusc+clic</b> il punto Out.</li>
+<li>Un secondo <b>clic</b>, a destra del punto In, imposta lì il punto Out. Una volta impostati In e Out, gli altri clic nel righello non cambiano più nulla (clic destro → [[Clear Selection]] per ricominciare).</li>
+<li>Un <b>doppio clic</b> nella selezione (nel righello, o nell'onda tra i riquadri) la ingrandisce.</li>
+<li>I numeri del righello sono <b>numeri di fotogramma</b> (da 1). [[View]] → [[Ruler in Minutes:Seconds]] mostra invece dei tempi (dove inizia ogni fotogramma).</li>
 <li>Trascinate le piccole bandiere blu per regolare In e Out.</li>
 <li>La riproduzione resta allora nella selezione (e si ripete se la ripetizione è attiva).</li>
 </ul>
@@ -149,7 +174,7 @@ il cursore rosso, la selezione e una cornice blu: la parte visibile nella finest
 <p>Un progetto può contenere più voci (per esempio un dialogo tra due personaggi).
 Ogni voce ha il suo nome, il suo testo, la sua lingua di scomposizione e la sua sincronizzazione.</p>
 {img:voices|L'elenco delle voci}
-<p>[[New]] aggiunge una voce, [[Delete]] rimuove quella selezionata. Fate clic su una voce per mostrarla.</p>
+<p>[[New]] aggiunge una voce (Papagayo chiede allora il suo testo: [[Open a lyrics file (.txt)...]], [[Copy the text of the voice:]] un'altra voce che ha già un testo, con la sua lingua, oppure [[Leave it empty (type it later)]]), [[Delete]] rimuove quella selezionata. Fate clic su una voce per mostrarla. [[Clone]] fa una copia della voce selezionata (testo, frasi, parole, bocche e le loro posizioni), subito dopo di essa; [[Delete]] chiede conferma prima di rimuovere una voce.</p>
 """),
 
 ("esportare", "11. Fotogrammi al secondo ed esportazione", """
@@ -177,10 +202,11 @@ Questo tutorial segue la lingua dell'interfaccia.</p>
 <tr><td class="key">Spazio</td><td class="what">Riproduci / pausa</td></tr>
 <tr><td class="key">Home / Fine</td><td class="what">Vai all'inizio / alla fine</td></tr>
 <tr><td class="key">L</td><td class="what">Ripetizione</td></tr>
+<tr><td class="key">1 2 3 4</td><td class="what">Velocità di riproduzione: 1×, ¾×, ½×, ¼×</td></tr>
 <tr><td class="key">Z</td><td class="what">Zoom sulla selezione</td></tr>
 <tr><td class="key">Maiusc+I / Maiusc+O</td><td class="what">Vai al punto In / Out</td></tr>
 <tr><td class="key">Ctrl + rotellina</td><td class="what">Zoom attorno al mouse</td></tr>
-<tr><td class="key">Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Apri / Salva / Chiudi</td></tr>
+<tr><td class="key">Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+W</td><td class="what">Nuovo progetto / Apri / Salva / Chiudi</td></tr>
 <tr><td class="key">Ctrl+Z / Ctrl+Y</td><td class="what">Annulla / Ripeti</td></tr>
 <tr><td class="key">F1</td><td class="what">Questo tutorial</td></tr>
 </table>

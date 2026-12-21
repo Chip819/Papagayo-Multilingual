@@ -1,114 +1,97 @@
 #include <QDesktopServices>
-#include <QEvent>
+#include <QDir>
 #include <QFile>
-#include <QHBoxLayout>
-#include <QListWidget>
-#include <QRegularExpression>
-#include <QScrollBar>
-#include <QSplitter>
-#include <QTextBrowser>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QUrl>
+#include <QWidget>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <shlwapi.h>
+#endif
 
 #include "helpwindow.h"
 #include "uilanguage.h"
 
-HelpWindow::HelpWindow(QWidget *parent)
-	: QWidget(parent, Qt::Window)
+static QString gLastOpened;
+
+QString UserGuide::ResourcePath(const QString &lang)
 {
-	setObjectName("helpWindow");
-	resize(1150, 780);
-	fChapters = new QListWidget(this);
-	fChapters->setObjectName("helpChapters");
-	fChapters->setMinimumWidth(200);
-	fChapters->setWordWrap(true); // long chapter titles on two lines
-	fChapters->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	fChapters->setStyleSheet("QListWidget { border: 1px solid #4a78b5; border-radius: 3px; padding: 4px; }"
-							 "QListWidget::item { padding: 5px 4px; }"
-							 "QListWidget::item:selected { background: #dbe6f5; color: #1d3f73; }");
-	fPage = new QTextBrowser(this);
-	fPage->setObjectName("helpPage");
-	fPage->setOpenLinks(false); // chapters inside, web links in the browser
-	fPage->setStyleSheet("QTextBrowser { border: 1px solid #4a78b5; border-radius: 3px; }");
-	QSplitter *split = new QSplitter(this);
-	split->addWidget(fChapters);
-	split->addWidget(fPage);
-	split->setStretchFactor(1, 1);
-	split->setSizes(QList<int>() << 250 << 850);
-	QHBoxLayout *layout = new QHBoxLayout(this);
-	layout->setContentsMargins(8, 8, 8, 8);
-	layout->addWidget(split);
-	connect(fChapters, &QListWidget::itemClicked, this, &HelpWindow::onChapterClicked);
-	connect(fPage, &QTextBrowser::anchorClicked, this, &HelpWindow::onAnchorClicked);
-	Load();
+	QString path = ":/guide/Papagayo-guide-" + lang + ".pdf";
+	if (!QFile::exists(path))
+		path = ":/guide/Papagayo-guide-en.pdf";
+	return path;
 }
 
-QString HelpWindow::PagePath() const
+// the PDF goes into the settings folder (%APPDATA%\Lost Marble\Papagayo\guide on Windows),
+// written again when the one built into this version of Papagayo is different
+QString UserGuide::LocalFile(const QString &lang)
 {
-	return fPagePath;
+	QString res = ResourcePath(lang);
+	QFile in(res);
+	if (!in.open(QIODevice::ReadOnly))
+		return QString();
+	QByteArray data = in.readAll();
+	QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/guide";
+	QDir().mkpath(dir);
+	QString path = dir + "/" + QFileInfo(res).fileName();
+	QFile out(path);
+	if (out.open(QIODevice::ReadOnly))
+	{
+		bool same = out.size() == data.size() && out.readAll() == data;
+		out.close();
+		if (same)
+			return path;
+	}
+	if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+		return QString();
+	out.write(data);
+	out.close();
+	return path;
 }
 
-// the page of the interface language (English if there is none)
-void HelpWindow::Load()
+// the program that opens web pages (http), as chosen by the user in Windows
+QString UserGuide::DefaultBrowser()
+{
+#ifdef Q_OS_WIN
+	wchar_t exe[MAX_PATH * 2];
+	DWORD size = sizeof(exe) / sizeof(exe[0]);
+	if (SUCCEEDED(AssocQueryStringW(ASSOCF_IS_PROTOCOL, ASSOCSTR_EXECUTABLE, L"https", L"open", exe, &size)))
+	{
+		QString path = QString::fromWCharArray(exe);
+		if (QFileInfo(path).isExecutable())
+			return path;
+	}
+#endif
+	return QString();
+}
+
+bool UserGuide::Open(QWidget *parent)
 {
 	QString lang = UiLanguage::Effective();
-	fPagePath = ":/help/" + lang + "/tutorial.html";
-	if (!QFile::exists(fPagePath))
-		fPagePath = ":/help/en/tutorial.html";
-	QFile file(fPagePath);
-	QString html;
-	if (file.open(QIODevice::ReadOnly))
-		html = QString::fromUtf8(file.readAll());
-	setWindowTitle(QRegularExpression("<title>(.*)</title>").match(html).captured(1));
-	fPage->setSearchPaths(QStringList() << ":/help/" + lang << ":/help/en");
-	fPage->setHtml(html);
-
-	// the chapters: the <h2 id="..."> of the page
-	fChapters->clear();
-	QRegularExpression heading("<h2 id=\"([^\"]+)\">(.*?)</h2>");
-	QRegularExpressionMatchIterator it = heading.globalMatch(html);
-	while (it.hasNext())
+	QString path = LocalFile(lang);
+	gLastOpened = path;
+	if (path.isEmpty())
 	{
-		QRegularExpressionMatch m = it.next();
-		QString title = m.captured(2);
-		title.remove(QRegularExpression("<[^>]*>"));
-		QListWidgetItem *item = new QListWidgetItem(title, fChapters);
-		item->setData(Qt::UserRole, m.captured(1));
+		QMessageBox::warning(parent, "Papagayo", QObject::tr("The user guide could not be opened."));
+		return false;
 	}
+	if (qEnvironmentVariableIsSet("PAPAGAYO_NO_BROWSER")) // (for the tests)
+		return true;
+	QString url = QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+	QString browser = DefaultBrowser();
+	if (!browser.isEmpty() && QProcess::startDetached(browser, QStringList() << url))
+		return true;
+	if (QDesktopServices::openUrl(QUrl::fromLocalFile(path))) // the default PDF reader
+		return true;
+	QMessageBox::warning(parent, "Papagayo", QObject::tr("The user guide could not be opened."));
+	return false;
 }
 
-void HelpWindow::ShowChapter(const QString &id)
+QString UserGuide::LastOpened()
 {
-	show();
-	raise();
-	activateWindow();
-	if (id.isEmpty())
-		return;
-	fPage->scrollToAnchor(id);
-	for (int i = 0; i < fChapters->count(); i++)
-		if (fChapters->item(i)->data(Qt::UserRole).toString() == id)
-			fChapters->setCurrentRow(i);
-}
-
-void HelpWindow::onChapterClicked(QListWidgetItem *item)
-{
-	fPage->scrollToAnchor(item->data(Qt::UserRole).toString());
-}
-
-void HelpWindow::onAnchorClicked(const QUrl &url)
-{
-	if (url.scheme().startsWith("http"))
-		QDesktopServices::openUrl(url);
-	else if (!url.fragment().isEmpty())
-		ShowChapter(url.fragment());
-}
-
-void HelpWindow::changeEvent(QEvent *event)
-{
-	if (event->type() == QEvent::LanguageChange)
-	{
-		int scroll = fPage->verticalScrollBar()->value();
-		Load(); // the tutorial in the new language
-		fPage->verticalScrollBar()->setValue(scroll);
-	}
-	QWidget::changeEvent(event);
+	return gLastOpened;
 }

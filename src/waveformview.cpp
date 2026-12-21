@@ -8,12 +8,16 @@
 #include <QtMath>
 
 #include "waveformview.h"
+#include "theme.h"
 #include <QMessageBox>
 #include <QCheckBox>
 #include <QSettings>
 #include <QCryptographicHash>
 #include <QFileInfo>
 #include <QDir>
+#include <QToolTip>
+#include <QApplication>
+#include <climits>
 
 #include "breakdowndialog.h"
 #include "personaldictionary.h"
@@ -40,6 +44,7 @@ WaveformView::WaveformView(QWidget *parent) :
 	fDoc = NULL;
 	fFrameWidth = kDefaultFrameWidth;
 	fFitMode = false;
+	fRulerTime = false;
 	fDragging = false;
 	fDoubleClick = false;
 	fCurFrame = 0;
@@ -295,7 +300,22 @@ void WaveformView::wheelEvent(QWheelEvent *event)
 		event->accept();
 		return;
 	}
-	event->ignore(); // normal scrolling
+	// the wheel alone: the timeline moves to the right or to the left (the cursor stays
+	// on its frame); a horizontal wheel or a touchpad does the same
+	if (fScrollArea)
+	{
+		QScrollBar *bar = fScrollArea->horizontalScrollBar();
+		int dy = event->angleDelta().y(), dx = event->angleDelta().x();
+		int delta = qAbs(dx) > qAbs(dy) ? dx : dy;	// (120 = one notch)
+		if (delta != 0)
+		{
+			int step = qMax(20, fScrollArea->viewport()->width() / 8);
+			bar->setValue(bar->value() - delta * step / 120);
+		}
+		event->accept();
+		return;
+	}
+	event->ignore();
 }
 
 bool WaveformView::eventFilter(QObject *watched, QEvent *event)
@@ -353,6 +373,7 @@ void WaveformView::StartAt(int32 frame)
 		return;
 	fAudioStopFrame = -1;
 	fSegmentEnd = -1; // normal playback (PlaySegment sets it again)
+	fStillCursor = false;
 	ApplySpeed();
 	fPlayMs = FrameToMs(frame, fDoc->Fps());
 	SeekPlayer(fPlayMs);
@@ -388,6 +409,11 @@ void WaveformView::Play()
 		player->play();
 		fState = Playing;
 		fUserPaused = false;
+		// paused while an arrow key played one frame: go on as normal playback; a double-clicked
+		// phrase or word goes on to its end (and Stop still brings the cursor back to its start)
+		if (fStillCursor)
+			fSegmentEnd = -1;
+		fStillCursor = false;
 		fPlayTimer->start();
 		emit playStateChanged();
 		update();
@@ -435,6 +461,7 @@ void WaveformView::Stop()
 		SetPlayFrame(fSegmentStart, true);
 	}
 	fSegmentEnd = -1;
+	fStillCursor = false;
 	emit playStateChanged();
 	update();
 }
@@ -448,6 +475,21 @@ void WaveformView::PlaySegment(int32 startFrame, int32 endFrame)
 	fSegmentStart = qBound(0, startFrame, LastFrame());
 	StartAt(fSegmentStart);
 	fSegmentEnd = qBound(fSegmentStart, endFrame, LastFrame());
+}
+
+// Left / Right arrows: the cursor moves by a frame (Shift: by a second), and the sound
+// of that frame is heard (pressing quickly plays the song frame by frame)
+void WaveformView::StepFrames(int32 frames)
+{
+	if (!fDoc || !fDoc->GetAudioPlayer())
+		return;
+	bool inStep = fState == Playing && fSegmentEnd >= 0;	// (the sound of a previous step)
+	if (fState == Playing && !inStep)
+		Pause();
+	int32 from = inStep ? fSegmentStart : PG_MAX(0, fPlayFrame);
+	int32 frame = qBound(0, from + frames, LastFrame());
+	PlaySegment(frame, frame);	// just the sound of that frame (it stops past it)
+	fStillCursor = true;		// while it is heard, the cursor stays on that frame
 }
 
 void WaveformView::TogglePlay()
@@ -523,6 +565,20 @@ void WaveformView::SetLoop(bool loop)
 	fLoop = loop;
 }
 
+// The Loop button switched on: with an In/Out selection, the selection is played right
+// away (from In), unless it is already playing inside it. Without a selection the
+// button is only switched on.
+void WaveformView::PlaySelectionLoop()
+{
+	if (!fDoc || !fDoc->GetAudioPlayer() || (fDoc->fInFrame < 0 && fDoc->fOutFrame < 0))
+		return;
+	if (fState == Playing && fSegmentEnd < 0 && fPlayFrame >= RegionStart() && fPlayFrame < RegionEnd())
+		return;
+	if (fState == Playing)
+		Stop();
+	StartAt(RegionStart());
+}
+
 void WaveformView::SetSpeed(double speed)
 {
 	fSpeed = qBound(0.1, speed, 4.0);
@@ -578,12 +634,14 @@ void WaveformView::onPlaybackTick()
 		fState = Stopped;
 		fUserPaused = false;
 		fSegmentEnd = -1;
+		fStillCursor = false;	// (the next playback moves the cursor again)
 		emit playStateChanged();
 		return;
 	}
 
 	fPlayMs = ms;
-	if (frame != fPlayFrame)
+	// (the cursor stays only while the sound of a frame is heard: arrows)
+	if (frame != fPlayFrame && !(fStillCursor && fSegmentEnd >= 0))
 		SetPlayFrame(frame, true);
 }
 
@@ -703,8 +761,21 @@ void WaveformView::RulerPress(QMouseEvent *event, int32 frame)
 		SetPlayRegion(fDoc->fInFrame, frame);
 		fRulerDrag = RulerOut;
 	}
+	else if (fDoc->fInFrame >= 0 && fDoc->fOutFrame >= 0)
+	{ // a selection is in place (In and Out): a click does not undo it by mistake. Its markers can
+	  // be dragged; right-click → Clear Selection to start again.
+		fRulerDrag = RulerIgnored; // (the release ends it, nothing recorded)
+		QToolTip::showText(mapToGlobal(event->pos()),
+						   tr("The selection is set: drag its In or Out marker, or right-click → Clear Selection."), this);
+	}
+	else if (fDoc->fInFrame >= 0 && frame > fDoc->fInFrame)
+	{ // only an In point: a click to its right places the Out point there
+		SetPlayRegion(fDoc->fInFrame, frame);
+		fRulerDrag = RulerOut;
+	}
 	else
-	{ // click: In point (an Out point after it is kept); click and drag: new region
+	{ // click: In point (the selection goes to the end; an Out point after it is kept); click and
+	  // drag: new region
 		fRulerDrag = RulerNewRegion;
 		fRulerAnchor = frame;
 		SetPlayRegion(frame, (fDoc->fOutFrame > frame) ? fDoc->fOutFrame : -1);
@@ -828,6 +899,7 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 	fSelectedPhrase = fParentPhrase = NULL;
 	fSelectedWord = fParentWord = NULL;
 	fSelectedPhoneme = NULL;
+	fFollowIn = fFollowOut = false;
 
 	if (fDoc && fDoc->GetAudioPlayer())
 	{
@@ -871,6 +943,11 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 
 			fParentPhrase = fSelectedPhrase;
 			fParentWord = fSelectedWord;
+			fWordMouthsAtPress.clear(); // (where its mouths were: a stretched word keeps them there)
+			fWordEndAtPress = fSelectedWord ? fSelectedWord->fEndFrame : 0;
+			if (fSelectedWord)
+				for (LipsyncPhoneme *p : fSelectedWord->fPhonemes)
+					fWordMouthsAtPress << p->fFrame;
 
 			// now, test if the click was within the vertical range of one of these objects
 			if (fSelectedPhrase && mouseY >= fSelectedPhrase->fTop && mouseY <= fSelectedPhrase->fBottom)
@@ -884,6 +961,10 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 				fSelectedPhrase = NULL;
 				fSelectedPhoneme = NULL;
 				fDraggingEnd = GrabZone(fSelectedWord->fStartFrame, fSelectedWord->fEndFrame, frame); // beginning, end or middle
+				// a word of two frames (or less) has no middle: its upper half moves it
+				if (fSelectedWord->fEndFrame - fSelectedWord->fStartFrame + 1 <= 2
+						&& InMoveBand(mouseY, fSelectedWord->fTop, fSelectedWord->fBottom))
+					fDraggingEnd = 2;
 			}
 			else if (fSelectedPhoneme && mouseY >= fSelectedPhoneme->fTop && mouseY <= fSelectedPhoneme->fBottom)
 			{
@@ -898,8 +979,29 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 				fSelectedPhoneme = NULL;
 			}
 
+			// a locked phrase: nothing in it moves (a click there just places the cursor);
+			// a double-click still plays it, a right-click still gives its menu
+			if (fParentPhrase && fParentPhrase->fLocked && (fSelectedPhrase || fSelectedWord || fSelectedPhoneme)
+					&& event->button() == Qt::LeftButton && !fDoubleClick)
+			{
+				QToolTip::showText(mapToGlobal(event->pos()), tr("This phrase is locked (right-click on it to unlock it)."), this);
+				fSelectedPhrase = fParentPhrase = NULL;
+				fSelectedWord = fParentWord = NULL;
+				fSelectedPhoneme = NULL;
+				fDraggingEnd = -1;
+			}
+			// the In/Out selection sits exactly on the edge being stretched: it will follow it
+			if (fDoc && event->button() == Qt::LeftButton && (fSelectedPhrase || fSelectedWord))
+			{
+				int32 start = fSelectedPhrase ? fSelectedPhrase->fStartFrame : fSelectedWord->fStartFrame;
+				int32 end = fSelectedPhrase ? fSelectedPhrase->fEndFrame : fSelectedWord->fEndFrame;
+				fFollowIn = fDraggingEnd == 0 && fDoc->fInFrame >= 0 && fDoc->fInFrame == start;
+				fFollowOut = fDraggingEnd == 1 && fDoc->fOutFrame >= 0 && fDoc->fOutFrame == end;
+			}
 			if ((fSelectedPhrase || fSelectedWord) && fDraggingEnd == 2 && event->button() == Qt::LeftButton)
 				setCursor(Qt::ClosedHandCursor); // moving the whole phrase or word
+			if ((fSelectedPhrase || fSelectedWord) && fDraggingEnd >= 0 && event->button() == Qt::LeftButton)
+				update(); // (its guide lines show right away, before the mouse moves)
 			if (fSelectedPhrase == NULL && fSelectedWord == NULL && fSelectedPhoneme == NULL)
 			{
 				// a click in the waveform: the cursor will stay where it was clicked,
@@ -908,9 +1010,9 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 					fScrubStart = qBound(0, frame, LastFrame());
 				mouseMoveEvent(event);
 			}
-			if (event->button() == Qt::RightButton && fSelectedWord)
+			if (event->button() == Qt::RightButton && (fSelectedWord || fSelectedPhrase))
 			{
-				fDragging = false;
+				fDragging = false; // (a right-click edits the word, or opens the menu of the phrase)
 			}
 			else if (fDoubleClick)
 			{ // double-click: play this phrase, word or phoneme
@@ -932,8 +1034,48 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 	}
 }
 
+// is there a phrase, word or mouth box of the current voice at this point of the waveform?
+bool WaveformView::OnBox(const QPoint &pos) const
+{
+	if (!fDoc || !fDoc->fCurrentVoice)
+		return false;
+	int32 frame = XToFrame(pos.x());
+	for (LipsyncPhrase *phrase : fDoc->fCurrentVoice->fPhrases)
+	{
+		if (frame < phrase->fStartFrame || frame > phrase->fEndFrame)
+			continue;
+		if (pos.y() >= phrase->fTop && pos.y() <= phrase->fBottom)
+			return true;
+		for (LipsyncWord *word : phrase->fWords)
+		{
+			if (frame < word->fStartFrame || frame > word->fEndFrame)
+				continue;
+			if (pos.y() >= word->fTop && pos.y() <= word->fBottom)
+				return true;
+			for (LipsyncPhoneme *phoneme : word->fPhonemes)
+				if (phoneme->fFrame == frame && pos.y() >= phoneme->fTop && pos.y() <= phoneme->fBottom)
+					return true;
+		}
+	}
+	return false;
+}
+
 void WaveformView::mouseDoubleClickEvent(QMouseEvent *event)
 {
+	// a double-click inside the In/Out selection (in the ruler, or in the waveform away from the
+	// boxes, which keep their own double-click: play) zooms on the selection
+	if (fDoc && event->button() == Qt::LeftButton && (fDoc->fInFrame >= 0 || fDoc->fOutFrame >= 0)
+			&& (event->pos().y() < RulerHeight() || !OnBox(event->pos())))
+	{
+		int32 frame = XToFrame(event->pos().x());
+		int32 in = qMax(0, fDoc->fInFrame), out = (fDoc->fOutFrame >= 0) ? fDoc->fOutFrame : LastFrame();
+		if (frame >= in && frame <= out)
+		{
+			fRulerDrag = RulerIgnored; // (the release that follows does nothing more)
+			onZoomSelection();
+			return;
+		}
+	}
 	fDoubleClick = true;
 	mousePressEvent(event);
 	fDoubleClick = false;
@@ -946,7 +1088,7 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 
 	int32 frame = XToFrame(event->pos().x());
 
-	if (fRulerDrag != RulerNone || (fDragging && (event->buttons() & Qt::LeftButton)))
+	if ((fRulerDrag != RulerNone && fRulerDrag != RulerIgnored) || (fDragging && (event->buttons() & Qt::LeftButton)))
 		UpdateAutoScroll(event->pos(), event->modifiers());
 
 	// timeline: dragging In/Out
@@ -1007,12 +1149,8 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 			if (frame != fSelectedPhrase->fStartFrame)
 			{
 				fDoc->fDirty = true;
-				fSelectedPhrase->fStartFrame = frame;
-				// keep at least one frame per phoneme, otherwise they all pile up
-				int32 minLength = PG_MAX(2, LipsyncVoice::PhonemeCount(fSelectedPhrase));
-				if (fSelectedPhrase->fStartFrame > fSelectedPhrase->fEndFrame - minLength + 1)
-					fSelectedPhrase->fStartFrame = fSelectedPhrase->fEndFrame - minLength + 1;
-				fDoc->fCurrentVoice->RepositionPhrase(fSelectedPhrase, fDoc->Duration());
+				// only the first word stretches with the phrase: the others stay where they are
+				fDoc->fCurrentVoice->StretchPhraseStart(fSelectedPhrase, frame);
 				needUpdate = true;
 			}
 		}
@@ -1021,11 +1159,8 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 			if (frame != fSelectedPhrase->fEndFrame)
 			{
 				fDoc->fDirty = true;
-				fSelectedPhrase->fEndFrame = frame;
-				int32 minLength = PG_MAX(2, LipsyncVoice::PhonemeCount(fSelectedPhrase));
-				if (fSelectedPhrase->fEndFrame < fSelectedPhrase->fStartFrame + minLength - 1)
-					fSelectedPhrase->fEndFrame = fSelectedPhrase->fStartFrame + minLength - 1;
-				fDoc->fCurrentVoice->RepositionPhrase(fSelectedPhrase, fDoc->Duration());
+				// only the last word stretches with the phrase
+				fDoc->fCurrentVoice->StretchPhraseEnd(fSelectedPhrase, frame, fDoc->Duration());
 				needUpdate = true;
 			}
 		}
@@ -1057,7 +1192,8 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 				int32 minLength = fSelectedWord->MinLength();
 				if (fSelectedWord->fStartFrame > fSelectedWord->fEndFrame - minLength + 1)
 					fSelectedWord->fStartFrame = fSelectedWord->fEndFrame - minLength + 1;
-				fParentPhrase->RepositionWord(fSelectedWord);
+				// the mouths stay where they are: only the first one follows the start
+				fParentPhrase->StretchWord(fSelectedWord, 0, fWordMouthsAtPress, fWordEndAtPress);
 				needUpdate = true;
 			}
 		}
@@ -1070,7 +1206,8 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 				int32 minLength = fSelectedWord->MinLength();
 				if (fSelectedWord->fEndFrame < fSelectedWord->fStartFrame + minLength - 1)
 					fSelectedWord->fEndFrame = fSelectedWord->fStartFrame + minLength - 1;
-				fParentPhrase->RepositionWord(fSelectedWord);
+				// the last mouth follows the end; the others stay where they are (pushed if needed)
+				fParentPhrase->StretchWord(fSelectedWord, 1, fWordMouthsAtPress, fWordEndAtPress);
 				needUpdate = true;
 			}
 		}
@@ -1104,11 +1241,27 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 		}
 	}
 
+	// the In/Out selection that was exactly on the stretched edge follows it
+	if (needUpdate && (fFollowIn || fFollowOut) && (fSelectedPhrase || fSelectedWord))
+	{
+		int32 start = fSelectedPhrase ? fSelectedPhrase->fStartFrame : fSelectedWord->fStartFrame;
+		int32 end = fSelectedPhrase ? fSelectedPhrase->fEndFrame : fSelectedWord->fEndFrame;
+		SetPlayRegion(fFollowIn ? start : fDoc->fInFrame, fFollowOut ? end : fDoc->fOutFrame);
+	}
+
 	// when moving a block, fOldFrame follows the block (updated above), so that
 	// the grab point stays under the mouse even after hitting a neighbour
 	if (fDraggingEnd != 2)
 		fOldFrame = frame;
 
+	// moving or stretching a phrase, a word or a mouth: the cursor stays where it is (a mark to
+	// place the box against), and no sound. Dragging in the waveform itself: hear under the mouse.
+	if (fSelectedPhrase || fSelectedWord || fSelectedPhoneme)
+	{
+		if (needUpdate)
+			update();
+		return;
+	}
 	QMediaPlayer *audioPlayer = fDoc->GetAudioPlayer();
 	if (frame != fScrubFrame && audioPlayer)
 	{ // scrubbing: hear the frame under the mouse
@@ -1135,7 +1288,8 @@ void WaveformView::mouseReleaseEvent(QMouseEvent *event)
 
 	QString actionName = tr("Adjust Timing");
 	// a phrase was moved or resized with the left button: its words and phonemes moved with it
-	bool phraseDragged = (fSelectedPhrase != NULL && fDraggingEnd >= 0 && event->button() == Qt::LeftButton && !fDoubleClick);
+	// (moved as a whole: stretching by one end only stretches its first or last word, no question)
+	bool phraseDragged = (fSelectedPhrase != NULL && fDraggingEnd == 2 && event->button() == Qt::LeftButton && !fDoubleClick);
 	if (fDoc && fDoc->GetAudioPlayer() && fAudioStopFrame < 0 && fState != Playing)
 		fDoc->GetAudioPlayer()->pause();
 	if (fScrubStart >= 0 && fDoc && event->button() == Qt::LeftButton)
@@ -1147,6 +1301,19 @@ void WaveformView::mouseReleaseEvent(QMouseEvent *event)
 		emit playStateChanged();
 	}
 	fScrubStart = -1;
+	if (event->button() == Qt::RightButton && ((fSelectedPhrase && !fSelectedWord)
+			|| (fSelectedWord && fParentPhrase && fParentPhrase->fLocked)))
+	{ // the menu of a phrase: padlock (a word of a locked phrase cannot be edited: the menu of its phrase)
+		LipsyncPhrase *phrase = fSelectedWord ? fParentPhrase : fSelectedPhrase;
+		fSelectedWord = fParentWord = NULL;
+		fSelectedPhoneme = NULL;
+		fSelectedPhrase = fParentPhrase = NULL;
+		fDragging = false;
+		fDraggingEnd = -1;
+		fUndoBefore.clear();
+		ShowPhraseMenu(phrase, mapToGlobal(event->pos()));
+		return;
+	}
 	if (event->button() == Qt::RightButton && fSelectedWord)
 	{
 		// manually enter the pronunciation for this word
@@ -1201,6 +1368,8 @@ void WaveformView::mouseReleaseEvent(QMouseEvent *event)
 			}
 			if (fParentPhrase)
 				fParentPhrase->RepositionWord(fSelectedWord);
+			fSelectedWord->fAutoGuessed = false; // checked by hand
+			fSelectedWord->fEdited = false;
 			if (dlog->Remember())
 			{ // personal dictionary: for all projects, and every occurrence of the word in this one
 				actionName = tr("Edit Pronunciation (all \"%1\")").arg(PersonalDictionary::Key(fSelectedWord->fText));
@@ -1213,6 +1382,23 @@ void WaveformView::mouseReleaseEvent(QMouseEvent *event)
 			update();
 		}
 		delete dlog;
+	}
+	// a word placed by the automatic synchronization without being heard: once moved by hand,
+	// it is checked
+	if (fSelectedWord && fDragging && event->button() == Qt::LeftButton && fSelectedWord->fAutoGuessed
+			&& fDoc && fDoc->SaveState() != fUndoBefore)
+		fSelectedWord->fAutoGuessed = false;
+	// a word changed in the spoken text: once one of its mouths is moved by hand, it is checked
+	if (fSelectedPhoneme && fDragging && event->button() == Qt::LeftButton && fDoc && fDoc->SaveState() != fUndoBefore)
+	{
+		LipsyncWord *owner = fParentWord;
+		if (!owner && fDoc->fCurrentVoice)
+			for (LipsyncPhrase *p : fDoc->fCurrentVoice->fPhrases)
+				for (LipsyncWord *w : p->fWords)
+					if (w->fPhonemes.contains(fSelectedPhoneme))
+						owner = w;
+		if (owner)
+			owner->fEdited = false;
 	}
 	fScrubFrame = -1;
 	fCurFrame = -1;
@@ -1296,28 +1482,35 @@ void WaveformView::paintEvent(QPaintEvent *event)
 		font.setPointSizeF(font.pointSizeF() > 0 ? font.pointSizeF() * 1.5 : 14.0);
 		font.setWeight(QFont::DemiBold);
 		dc.setFont(font);
-		dc.setPen(QColor(45, 45, 45));
+		dc.setPen(Theme::Pick(QColor(45, 45, 45), QColor(215, 215, 215)));
 		dc.drawText(area, Qt::AlignCenter | Qt::TextWordWrap, tr("Drop a WAV, AIFF or MP3 audio file here"));
 		return;
 	}
 
-	QColor		textCol(64, 64, 64);
-	QColor		rulerCol(236, 236, 236);
-	QColor		sampleFillCol(162, 205, 242);
-	QColor		sampleOutlineCol(30, 121, 198);
-	QColor		regionTintCol(162, 205, 242, 70);
-	QColor		markerCol(30, 121, 198);
+	// the colors of the light interface, and of the dark one (View > Theme)
+	bool		dark = Theme::IsDark();
+	QColor		textCol = dark ? QColor(225, 225, 225) : QColor(64, 64, 64);
+	QColor		rulerCol = dark ? QColor(52, 54, 58) : QColor(236, 236, 236);
+	QColor		sampleFillCol = dark ? QColor(46, 96, 146) : QColor(162, 205, 242);
+	QColor		sampleOutlineCol = dark ? QColor(105, 168, 230) : QColor(30, 121, 198);
+	QColor		regionTintCol = dark ? QColor(80, 140, 205, 55) : QColor(162, 205, 242, 70);
+	QColor		markerCol = dark ? QColor(105, 168, 230) : QColor(30, 121, 198);
 	QColor		playForeCol(209, 102, 121, 128);
-	QColor		playOutlineCol(128, 0, 0);
-	QColor		frameCol(192, 192, 192);
-	QColor		phraseFillCol(205, 242, 162);
-	QColor		phraseOutlineCol(121, 198, 30);
-	QColor		wordFillCol(242, 205, 162);
-	QColor		wordOutlineCol(198, 121, 30);
-	QColor		wordMissingFillCol(255, 127, 127);
-	QColor		wordMissingOutlineCol(255, 0, 0);
-	QColor		phonemeFillCol(231, 185, 210);
-	QColor		phonemeOutlineCol(173, 114, 146);
+	QColor		playOutlineCol = dark ? QColor(255, 120, 120) : QColor(128, 0, 0);
+	QColor		frameCol = dark ? QColor(66, 66, 70) : QColor(192, 192, 192);
+	QColor		phraseFillCol = dark ? QColor(58, 90, 36) : QColor(205, 242, 162);
+	QColor		phraseOutlineCol = dark ? QColor(130, 195, 60) : QColor(121, 198, 30);
+	QColor		lockedFillCol = dark ? QColor(112, 40, 40) : QColor(245, 172, 172);	// a locked phrase: red
+	QColor		lockedOutlineCol = dark ? QColor(235, 95, 95) : QColor(205, 45, 45);
+	QColor		wordFillCol = dark ? QColor(106, 72, 34) : QColor(242, 205, 162);
+	QColor		wordOutlineCol = dark ? QColor(215, 145, 65) : QColor(198, 121, 30);
+	QColor		wordMissingFillCol = dark ? QColor(135, 42, 42) : QColor(255, 127, 127);
+	QColor		wordMissingOutlineCol = dark ? QColor(255, 90, 90) : QColor(255, 0, 0);
+	QColor		phonemeFillCol = dark ? QColor(96, 56, 80) : QColor(231, 185, 210);
+	QColor		phonemeOutlineCol = dark ? QColor(195, 135, 170) : QColor(173, 114, 146);
+	QColor		tickCol = dark ? QColor(110, 110, 115) : QColor(150, 150, 150);
+	QColor		lockCol = dark ? QColor(225, 225, 225) : QColor(70, 70, 70);
+	QColor		guideCol = dark ? QColor(120, 205, 120) : QColor(30, 100, 30);
 
 	int32		fps = fDoc->Fps();
 	int32		textHeight = dc.fontMetrics().height() + 4;
@@ -1363,11 +1556,30 @@ void WaveformView::paintEvent(QPaintEvent *event)
 			step = seconds[i] * fps;
 	if (step == 0)
 		step = 3600 * fps;
+	// in minutes:seconds, the labels fall on round times: 0.1, 0.2, 0.25 or 0.5 s (when that is a
+	// whole number of frames), else whole seconds
+	int decimals = 0;
+	if (fRulerTime)
+	{
+		static const int parts[] = { 100, 200, 250, 500 }; // milliseconds
+		int32 timeStep = 0;
+		for (int i = 0; i < 4 && timeStep == 0; i++)
+			if ((parts[i] * fps) % 1000 == 0 && parts[i] * fps / 1000 * fFrameWidth >= 50.0)
+			{
+				timeStep = parts[i] * fps / 1000;
+				decimals = (parts[i] % 100 == 0) ? 1 : 2;
+			}
+		for (int i = 0; i < 12 && timeStep == 0; i++)
+			if (seconds[i] * fps * fFrameWidth >= 50.0)
+				timeStep = seconds[i] * fps;
+		step = timeStep ? timeStep : 3600 * fps;
+	}
 
 	for (int32 frame = firstFrame; frame <= lastFrame; frame++)
 	{
 		int x = FrameToX(frame);
-		bool labeled = ((frame + 1) % step) == 0;
+		// (numbers: frames counted from 1, like in Moho; times: where the frame starts)
+		bool labeled = fRulerTime ? (frame % step) == 0 : ((frame + 1) % step) == 0;
 		if (fFrameWidth > 3.0 || labeled)
 		{
 			dc.setPen(frameCol);
@@ -1375,10 +1587,10 @@ void WaveformView::paintEvent(QPaintEvent *event)
 		}
 		if (labeled)
 		{ // frames are numbered from 1, like in Moho
-			dc.setPen(QColor(150, 150, 150));
+			dc.setPen(tickCol);
 			dc.drawLine(x, topBorder / 2, x, topBorder);
 			dc.setPen(textCol);
-			dc.drawText(x + 2, textHeight - 4, QString::number(frame + 1));
+			dc.drawText(x + 2, textHeight - 4, fRulerTime ? TimeLabel(frame, fps, decimals) : QString::number(frame + 1));
 		}
 	}
 	dc.setPen(frameCol);
@@ -1422,18 +1634,43 @@ void WaveformView::paintEvent(QPaintEvent *event)
 			phrase->fBottom = r.bottom();
 			if (r.right() >= left && r.left() <= right)
 			{
-				dc.fillRect(r, phraseFillCol);
+				// green; red while the phrase is locked
+				QColor fill = phrase->fLocked ? lockedFillCol : phraseFillCol;
+				dc.fillRect(r, fill);
 				int32 zone = (fDragging && fSelectedPhrase == phrase) ? fDraggingEnd
 						   : (!fDragging && fHoverPhrase == phrase) ? fHoverZone : -1;
 				if (zone >= 0) // the part that a click grabs (or is dragging)
-					dc.fillRect(ZoneRect(r, phrase->fStartFrame, phrase->fEndFrame, zone), phraseFillCol.darker(135));
-				dc.setPen(phraseOutlineCol);
+					dc.fillRect(ZoneRect(r, phrase->fStartFrame, phrase->fEndFrame, zone), fill.darker(135));
+				dc.setPen(phrase->fLocked ? lockedOutlineCol : phraseOutlineCol);
 				dc.drawRect(r);
 				dc.setClipRect(r);
 				dc.setPen(textCol);
 				QRect t = r.marginsRemoved(QMargins(2, 2, 2, 2));
+				int lockSpace = phrase->fLocked ? 16 : 0;
+				if (lockSpace)
+					dc.setClipRect(r.adjusted(0, 0, -lockSpace, 0));
 				dc.drawText(QPoint(t.left(), t.bottom() - 2), phrase->fText);
 				dc.setClipping(false);
+				if (phrase->fLocked)
+				{ // a padlock at the right end of the phrase
+					dc.save();
+					dc.setRenderHint(QPainter::Antialiasing);
+					int h = qMin(r.height() - 4, 14);
+					int bw = qMax(8, h * 2 / 3), bh = h / 2 + 1;
+					int x = r.right() - bw - 3, y = r.top() + (r.height() - h) / 2;
+					if (r.width() >= bw + 4)
+					{
+						dc.setPen(QPen(lockCol, 1.6));
+						dc.setBrush(Qt::NoBrush);
+						dc.drawArc(QRectF(x + bw * 0.2, y, bw * 0.6, h - bh + 3), 0, 180 * 16); // the shackle
+						dc.drawLine(QPointF(x + bw * 0.2, y + (h - bh + 3) / 2.0), QPointF(x + bw * 0.2, y + h - bh));
+						dc.drawLine(QPointF(x + bw * 0.8, y + (h - bh + 3) / 2.0), QPointF(x + bw * 0.8, y + h - bh));
+						dc.setPen(Qt::NoPen);
+						dc.setBrush(lockCol);
+						dc.drawRoundedRect(QRectF(x, y + h - bh, bw, bh), 1.5, 1.5); // the body
+					}
+					dc.restore();
+				}
 			}
 
 			for (int32 w = 0; w < phrase->fWords.size(); w++)
@@ -1455,6 +1692,12 @@ void WaveformView::paintEvent(QPaintEvent *event)
 						dc.fillRect(ZoneRect(wr, word->fStartFrame, word->fEndFrame, zone), fill.darker(135));
 					dc.setPen((word->fPhonemes.size() == 0) ? wordMissingOutlineCol : wordOutlineCol);
 					dc.drawRect(wr);
+					if (word->fAutoGuessed || word->fEdited)
+					{ // automatic synchronization did not hear this word, or it was changed in the
+					  // spoken text (new mouths): to be checked
+						dc.setPen(QPen(QColor(200, 30, 30), 2));
+						dc.drawRect(wr.adjusted(1, 1, -1, -1));
+					}
 					dc.setClipRect(wr);
 					dc.setPen(textCol);
 					QRect t = wr.marginsRemoved(QMargins(2, 2, 2, 2));
@@ -1509,6 +1752,38 @@ void WaveformView::paintEvent(QPaintEvent *event)
 		dc.setBrush(Qt::NoBrush);
 	}
 
+	// ---------- guides of a phrase being moved or stretched ----------
+	// (from the moment the left button holds it: a thin dark green line at each end, from the box
+	// down to 7/8 of the height, above the mouths; they follow the box)
+	if (fDragging && fSelectedPhrase && fDraggingEnd >= 0)
+	{
+		int bottom = clientHeight * 7 / 8;
+		int top = fSelectedPhrase->fBottom + 1;
+		if (bottom > top)
+		{
+			dc.setPen(QPen(guideCol, 1));
+			int x0 = FrameToX(fSelectedPhrase->fStartFrame), x1 = FrameToX(fSelectedPhrase->fEndFrame + 1) - 1;
+			dc.drawLine(x0, top, x0, bottom);
+			dc.drawLine(x1, top, x1, bottom);
+		}
+	}
+
+	// ---------- guides of a word being moved or stretched ----------
+	// (the same, in the orange of the word boxes, and longer: from the word down to
+	// just above the mouths, so they can be lined up with the phonemes)
+	if (fDragging && fSelectedWord && !fSelectedPhrase && fDraggingEnd >= 0)
+	{
+		int bottom = clientHeight - 4 - textHeight - (textHeight - textHeight / 4) - 2;
+		int top = fSelectedWord->fBottom + 1;
+		if (bottom > top)
+		{
+			dc.setPen(QPen(wordOutlineCol, 1));
+			int x0 = FrameToX(fSelectedWord->fStartFrame), x1 = FrameToX(fSelectedWord->fEndFrame + 1) - 1;
+			dc.drawLine(x0, top, x0, bottom);
+			dc.drawLine(x1, top, x1, bottom);
+		}
+	}
+
 	// ---------- cursor ----------
 	int32 cursorFrame = -1;
 	if ((fDragging || fAudioStopFrame >= 0) && fCurFrame >= 0 && fDoc->IsPlaying())
@@ -1539,7 +1814,9 @@ int32 WaveformView::GrabZone(int32 startFrame, int32 endFrame, int32 frame)
 		zone = 1;
 		dist = endFrame - frame;
 	}
-	if (endFrame - startFrame > 1 && qAbs((endFrame + startFrame) / 2 - frame) < dist)
+	// the middle, measured in half frames so that it is centred: in a word of 4 frames,
+	// the 2nd and 3rd frames are the middle (the 1st is the start, the 4th the end)
+	if (endFrame - startFrame > 1 && qAbs(2 * frame - (endFrame + startFrame)) < 2 * dist)
 		zone = 2;
 	return zone;
 }
@@ -1560,7 +1837,7 @@ bool WaveformView::HitBox(const QPoint &pos, LipsyncPhrase *&phrase, LipsyncWord
 		if (frame >= p->fStartFrame && frame <= p->fEndFrame)
 			inPhrase = p;
 	}
-	if (!inPhrase)
+	if (!inPhrase || inPhrase->fLocked) // (a locked phrase: nothing to grab)
 		return false;
 	if (pos.y() >= inPhrase->fTop && pos.y() <= inPhrase->fBottom)
 	{
@@ -1577,6 +1854,8 @@ bool WaveformView::HitBox(const QPoint &pos, LipsyncPhrase *&phrase, LipsyncWord
 			{
 				word = w;
 				zone = GrabZone(w->fStartFrame, w->fEndFrame, frame);
+				if (w->fEndFrame - w->fStartFrame + 1 <= 2 && InMoveBand(pos.y(), w->fTop, w->fBottom))
+					zone = 2; // a word of two frames: its upper half moves it
 				return true;
 			}
 			break;
@@ -1786,4 +2065,140 @@ void WaveformView::changeEvent(QEvent *event)
 	if (event->type() == QEvent::LanguageChange)
 		update(); // ("Drop a WAV, AIFF or MP3 audio file here")
 	QWidget::changeEvent(event);
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// padlocks on phrases: the phrases already placed (by the synchronization or by hand) can be
+// locked, so that nothing in them moves by mistake
+
+bool WaveformView::CanLock() const
+{
+	// (synchronized with the sound or placed by hand: any voice with phrases)
+	return fDoc && fDoc->fCurrentVoice && !fDoc->fCurrentVoice->fPhrases.isEmpty();
+}
+
+// the phrases of the In/Out selection (those that overlap it, as for the synchronization)
+static QList<LipsyncPhrase *> PhrasesIn(LipsyncDoc *doc)
+{
+	QList<LipsyncPhrase *> list;
+	if (!doc || !doc->fCurrentVoice || (doc->fInFrame < 0 && doc->fOutFrame < 0))
+		return list;
+	int32 in = doc->fInFrame >= 0 ? doc->fInFrame : 0;
+	int32 out = doc->fOutFrame >= 0 ? doc->fOutFrame : INT_MAX;
+	for (LipsyncPhrase *p : doc->fCurrentVoice->fPhrases)
+		if (p->fEndFrame >= in && p->fStartFrame <= out)
+			list << p;
+	return list;
+}
+
+bool WaveformView::SelectionHasPhrase() const
+{
+	return !PhrasesIn(fDoc).isEmpty();
+}
+
+bool WaveformView::SelectionHasLocked() const
+{
+	for (LipsyncPhrase *p : PhrasesIn(fDoc))
+		if (p->fLocked)
+			return true;
+	return false;
+}
+
+void WaveformView::ChangeLocks(const QList<LipsyncPhrase *> &phrases, bool locked, const QString &actionName)
+{
+	if (!fDoc || phrases.isEmpty())
+		return;
+	QString before = fDoc->SaveState();
+	for (LipsyncPhrase *p : phrases)
+		p->fLocked = locked;
+	fDoc->fDirty = true;
+	ClearHover();
+	update();
+	emit documentEdited(before, actionName); // (nothing is recorded if nothing changed)
+	emit locksChanged();
+}
+
+void WaveformView::SetPhraseLocked(LipsyncPhrase *phrase, bool locked)
+{
+	if (phrase && (!locked || CanLock()))
+		ChangeLocks(QList<LipsyncPhrase *>() << phrase, locked, locked ? tr("Lock Phrase") : tr("Unlock Phrase"));
+}
+
+void WaveformView::LockSelection()
+{
+	if (CanLock())
+		ChangeLocks(PhrasesIn(fDoc), true, tr("Lock Phrases"));
+}
+
+void WaveformView::UnlockSelection()
+{
+	ChangeLocks(PhrasesIn(fDoc), false, tr("Unlock Phrases"));
+}
+
+void WaveformView::UnlockAll()
+{
+	if (fDoc && fDoc->fCurrentVoice)
+		ChangeLocks(fDoc->fCurrentVoice->fPhrases, false, tr("Unlock All Phrases"));
+}
+
+void WaveformView::ShowPhraseMenu(LipsyncPhrase *phrase, const QPoint &globalPos)
+{
+	if (!fDoc || !fDoc->fCurrentVoice)
+		return;
+	QMenu menu(this);
+	menu.setObjectName("phraseMenu");
+	QAction *toggle = menu.addAction(phrase->fLocked ? tr("Unlock This Phrase") : tr("Lock This Phrase"));
+	toggle->setObjectName("lockPhraseAction");
+	toggle->setEnabled(phrase->fLocked || CanLock());
+	QAction *syncThis = menu.addAction(tr("Synchronize This Phrase With the Sound"));
+	syncThis->setObjectName("syncPhraseAction");
+	syncThis->setEnabled(!phrase->fLocked && fDoc->GetAudioExtractor() && !phrase->fWords.isEmpty());
+	if (phrase->fLocked)
+		syncThis->setToolTip(tr("Unlock the phrase first."));
+	menu.setToolTipsVisible(true);
+	QAction *lockSelection = NULL, *unlockSelection = NULL;
+	if (fDoc->fInFrame >= 0 || fDoc->fOutFrame >= 0)
+	{
+		menu.addSeparator();
+		lockSelection = menu.addAction(tr("Lock the Phrases of the Selection"));
+		lockSelection->setObjectName("lockSelectionAction");
+		lockSelection->setEnabled(CanLock() && SelectionHasPhrase());
+		unlockSelection = menu.addAction(tr("Unlock the Phrases of the Selection"));
+		unlockSelection->setObjectName("unlockSelectionAction");
+		unlockSelection->setEnabled(SelectionHasLocked());
+	}
+	menu.addSeparator();
+	QAction *unlockAll = menu.addAction(tr("Unlock All Phrases"));
+	unlockAll->setObjectName("unlockAllAction");
+	unlockAll->setEnabled(fDoc->fCurrentVoice->HasLockedPhrase());
+	QAction *chosen = menu.exec(globalPos);
+	if (!chosen)
+		return;
+	if (chosen == toggle)
+		SetPhraseLocked(phrase, !phrase->fLocked);
+	else if (chosen == syncThis)
+		emit syncPhraseRequested(phrase);
+	else if (chosen == lockSelection)
+		LockSelection();
+	else if (chosen == unlockSelection)
+		UnlockSelection();
+	else if (chosen == unlockAll)
+		UnlockAll();
+}
+
+// The time where a frame starts, for the ruler: "1:05", "0:01.25", "1:02:03"
+QString WaveformView::TimeLabel(int32 frame, int32 fps, int decimals)
+{
+	if (fps <= 0)
+		return QString();
+	qint64 ms = qRound64(frame * 1000.0 / fps);
+	qint64 secs = ms / 1000, h = secs / 3600, m = (secs / 60) % 60, sec = secs % 60;
+	QString text = h > 0 ? QString("%1:%2:%3").arg(h).arg(m, 2, 10, QChar('0')).arg(sec, 2, 10, QChar('0'))
+						 : QString("%1:%2").arg(m).arg(sec, 2, 10, QChar('0'));
+	if (decimals > 0)
+	{
+		int part = (int)(ms % 1000);
+		text += QString(".%1").arg(decimals == 1 ? (part + 50) / 100 : (part + 5) / 10, decimals, 10, QChar('0'));
+	}
+	return text;
 }

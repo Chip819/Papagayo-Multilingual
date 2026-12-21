@@ -1,37 +1,20 @@
 #ifndef HELPWINDOW_H
 #define HELPWINDOW_H
 
-#include <QWidget>
+#include <QString>
 
-class QListWidget;
-class QListWidgetItem;
-class QTextBrowser;
+class QWidget;
 
-// The tutorial (Help > Tutorial, F1): a list of chapters on the left and the
-// page on the right. The pages and their screenshots are built into the
-// program, one set per interface language; the window follows the language.
-class HelpWindow : public QWidget
+// The user guide (Help > User Guide, F1): a PDF per interface language, built into
+// the program. It is copied once into the settings folder of Papagayo, then opened
+// in the default web browser of the system (or, failing that, the default PDF reader).
+namespace UserGuide
 {
-	Q_OBJECT
-
-public:
-	explicit HelpWindow(QWidget *parent = nullptr);
-	void ShowChapter(const QString &id = QString()); // shows the window (at a chapter)
-	QString PagePath() const; // the page shown (for the tests)
-
-protected:
-	void changeEvent(QEvent *event);
-
-private slots:
-	void onChapterClicked(QListWidgetItem *item);
-	void onAnchorClicked(const QUrl &url);
-
-private:
-	void Load();
-
-	QListWidget		*fChapters;
-	QTextBrowser	*fPage;
-	QString			fPagePath;
-};
+	QString ResourcePath(const QString &lang);	// ":/guide/Papagayo-guide-<lang>.pdf" (English if none)
+	QString LocalFile(const QString &lang);		// the PDF on disk, written or refreshed if needed
+	QString DefaultBrowser();					// the program of the default web browser ("" if unknown)
+	bool Open(QWidget *parent);					// opens the guide of the interface language
+	QString LastOpened();						// the file of the last Open (for the tests)
+}
 
 #endif // HELPWINDOW_H

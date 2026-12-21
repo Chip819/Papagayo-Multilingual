@@ -9,6 +9,7 @@
 class QScrollArea;
 class QTimer;
 
+class LipsyncPhrase;
 class WaveformView : public QWidget
 {
 	Q_OBJECT
@@ -30,6 +31,10 @@ public:
 	bool Loop() const { return fLoop; }
 	real Speed() const { return fSpeed; }
 	double FrameWidth() const { return fFrameWidth; } // pixels per frame (zoom)
+	// the ruler shows times (minutes:seconds) instead of frame numbers
+	void SetRulerTime(bool on) { fRulerTime = on; update(); }
+	bool RulerTime() const { return fRulerTime; }
+	static QString TimeLabel(int32 frame, int32 fps, int decimals); // "1:05", "0:01.25", "1:02:03"
 	bool IsFitMode() const { return fFitMode; }
 	// for the overview under the voice name
 	LipsyncDoc *Document() const { return fDoc; }
@@ -44,6 +49,8 @@ signals:
 	void documentEdited(const QString &before, const QString &actionName);
 	void playRegionChanged();		// In/Out points moved, added or removed
 	void playStateChanged();		// playing / paused / stopped
+	void locksChanged();			// a phrase was locked or unlocked
+	void syncPhraseRequested(LipsyncPhrase *phrase); // right-click > Synchronize This Phrase
 
 public slots:
 	void TogglePause();
@@ -63,10 +70,21 @@ public slots:
 	void GoToIn();					// cursor on the In point (playback continues from there if playing)
 	void GoToOut();					// cursor on the Out point
 	void SetLoop(bool loop);
+	void PlaySelectionLoop();		// Loop switched on with a selection: play the selection now
 	void SetSpeed(double speed);	// 1.0, 0.75, 0.5, 0.25
 	void ClearPlayRegion();
 	void RemoveInPoint();
 	void RemoveOutPoint();
+	// padlocks (one undo step each)
+	void LockSelection();			// the phrases of the In/Out selection
+	void UnlockSelection();
+	void UnlockAll();
+	void SetPhraseLocked(LipsyncPhrase *phrase, bool locked);
+public:
+	bool CanLock() const;			// the current voice has phrases
+	bool SelectionHasPhrase() const;
+	bool SelectionHasLocked() const;
+	bool OnBox(const QPoint &pos) const;	// a phrase, word or mouth box of the current voice is there
 
 protected:
 	void mousePressEvent(QMouseEvent *event);
@@ -113,21 +131,25 @@ private:
 	QVector<real> fAmp;			// waveform envelope, kAmpRate values per second (normalized)
 	double		fFrameWidth;	// zoom: pixels per frame
 	bool		fFitMode;		// "whole waveform": follow the window width
+	bool		fRulerTime;		// ruler in minutes:seconds
 	bool		fDragging, fDoubleClick;
 	int32		fDraggingEnd;
+	QList<int32>	fWordMouthsAtPress;
+	int32			fWordEndAtPress = 0;	// the mouths of the word clicked, when the drag began
 	int32		fCurFrame;
 	int32		fOldFrame;
 	int32		fScrubFrame;
 	int32		fAudioStopFrame;
 
 	// timeline dragging
-	enum RulerDrag { RulerNone, RulerNewRegion, RulerIn, RulerOut };
+	enum RulerDrag { RulerNone, RulerNewRegion, RulerIn, RulerOut, RulerIgnored };
 	RulerDrag	fRulerDrag;
 	int32		fRulerAnchor;
 	bool		fRulerMoved;
 
 	// transport
 	PlayState	fState;
+	bool		fStillCursor = false;	// the sound of a frame (arrows): the cursor does not move
 	int32		fScrubStart;	// frame clicked in the waveform (-1 = none): the cursor goes there
 	int32		fPlayFrame;		// cursor (-1 = not shown yet)
 	qint64		fPlayMs;		// exact position of the cursor, in milliseconds
@@ -164,7 +186,10 @@ private:
 	QString fRegionBefore;
 	void RegionEditBegin();
 	void RegionEditEnd(const QString &actionName); // paused with the Pause button (not just a cursor placed with Go to In ...)
-	void PlaySegment(int32 startFrame, int32 endFrame); // frame rate the zoom was computed for (the document may change it before telling the view)
+	void PlaySegment(int32 startFrame, int32 endFrame);
+public:
+	void StepFrames(int32 frames);
+private: // frame rate the zoom was computed for (the document may change it before telling the view)
 	bool HitBox(const QPoint &pos, LipsyncPhrase *&phrase, LipsyncWord *&word, int32 &zone) const;
 	void UpdateHover(const QPoint &pos);
 	void ClearHover();
@@ -172,6 +197,12 @@ private:
 	LipsyncPhrase	*fHoverPhrase;
 	LipsyncWord		*fHoverWord;
 	int32			fHoverZone;
+	// the In or Out point sits exactly on the edge being stretched: it follows it
+	bool			fFollowIn, fFollowOut;
+	void ShowPhraseMenu(LipsyncPhrase *phrase, const QPoint &globalPos);
+	void ChangeLocks(const QList<LipsyncPhrase *> &phrases, bool locked, const QString &actionName);
+	// the part of a word box (its upper half) that always moves the whole word, even a short one
+	static bool InMoveBand(int y, int top, int bottom) { return y < (top + bottom + 1) / 2; }
 };
 
 #endif // WAVEFORMVIEW_H
