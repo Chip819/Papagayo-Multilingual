@@ -99,6 +99,7 @@ private:
 	class QSplitter *fMainSplitter = nullptr;
 	class UpdateCheck *fUpdateCheck = nullptr;
 	QAction *fActCheckUpdates = nullptr;
+	QAction *fActMagnet = nullptr;
 	QAction *fActUpdatesAtStart = nullptr;
 	bool fPushingText = false;	// a typing step is being pushed
 	bool fTextBreak = true;		// the next typing starts a new undo step (after an undo, a redo, another edit)

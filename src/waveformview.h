@@ -70,7 +70,8 @@ public slots:
 	void GoToIn();					// cursor on the In point (playback continues from there if playing)
 	void GoToOut();					// cursor on the Out point
 	void SetLoop(bool loop);
-	void PlaySelectionLoop();		// Loop switched on with a selection: play the selection now
+	void PlaySelectionLoop();
+	void SetMagnet(bool on) { fMagnet = on; }		// Loop switched on with a selection: play the selection now
 	void SetSpeed(double speed);	// 1.0, 0.75, 0.5, 0.25
 	void ClearPlayRegion();
 	void RemoveInPoint();
@@ -135,7 +136,17 @@ private:
 	bool		fDragging, fDoubleClick;
 	int32		fDraggingEnd;
 	QList<int32>	fWordMouthsAtPress;
-	int32			fWordEndAtPress = 0;	// the mouths of the word clicked, when the drag began
+	int32			fWordEndAtPress = 0;
+	int32			fPhraseStartAtPress = 0, fPhraseEndAtPress = 0; // (the phrase of the word clicked)
+	QList<LipsyncVoice::WordState> fPhraseAtPress; // the words of the phrase clicked, when the drag began
+	bool			fMagnet = false;
+	bool			fNoMagnet = false;	// Alt held while dragging
+	bool			fPastOut = false;
+	bool			fFollowPhrase = false;	// the first/last word dragged takes its phrase (and its selection) along	// playing from a cursor placed after the selection (Out does not stop it)
+	int32			fSnapLine = -1;		// the In, Out or cursor line an edge stuck to (drawn while dragging)
+	int32			Snap(int32 line, bool byMouse = false); // the line moved to In, Out or the cursor if close enough
+	int				fMouseX = 0;
+	int32			SnapToPhrases(int32 line, int mouseX); // In/Out markers: to the phrase edges	// the mouths of the word clicked, when the drag began
 	int32		fCurFrame;
 	int32		fOldFrame;
 	int32		fScrubFrame;

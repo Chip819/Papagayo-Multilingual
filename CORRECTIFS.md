@@ -871,6 +871,45 @@ Compilé et testé avec Qt 5.15 et Qt 6 (Linux), et vérifié avec un compilateu
      de la barre d'outils ont été redessinées à l'étape 75). Précisé : le dictionnaire de Carnegie
      Mellon sert à l'anglais. Ajouté : Vosk (Alpha Cephei) pour la synchronisation automatique, le
      modèle Kim Vocal 2 (Ultimate Vocal Remover) et ONNX Runtime pour l'isolation de la voix.
+145. **Ctrl pour rétrécir une phrase au-delà du minimum de son mot du bord** (étape 93). En tirant un bord
+     vers l'intérieur avec Ctrl, le mot du bord, à son minimum, pousse les mots suivants : les silences se
+     ferment, puis les mots rétrécissent à leur tour (bouches selon les règles des étapes 84-88), jusqu'au
+     minimum de la phrase. Les mots poussés sont encadrés de rouge. Revenir en arrière dans le même glisser
+     remet tout en place. Sans Ctrl, rien ne change. En passant : étirer une phrase par un bord garde
+     maintenant les bouches du mot du bord à leur place, comme pour un mot (avant, elles étaient réparties).
+146. **Aimant** (étape 93) : bouton dans la barre d'outils, Affichage → Aimant, touche M (retenu). Les bords
+     étirés ou déplacés (phrases, mots, bouches) se collent au point In, au point Out et à la barre de
+     lecture, à moins de 8 pixels ; la ligne visée s'allume en rose. Alt tenu : pas d'aimant.
+     Guide PDF mis à jour dans les 8 langues.
+147. **Clic droit sur une phrase → « Sélectionner cette phrase »** (étapes 94-95) : la phrase devient la
+     sélection In/Out (elle remplace celle qui existait ; grisé si c'est déjà la sélection). Ctrl+Z
+     remet l'ancienne sélection. (À l'étape 94, le clic droit sélectionnait tout seul : remplacé par ce
+     choix dans le menu à l'étape 95.)
+148. **Raccourcir le premier ou le dernier mot par son bord extérieur : la phrase suit** (étape 94).
+     Le début (ou la fin) de la phrase reste collé au mot ; en revenant dans le même glisser, la phrase
+     revient aussi. Un mot du milieu ne change pas la phrase. Depuis l'étape 96, vers l'extérieur aussi :
+     la phrase s'allonge avec son premier ou son dernier mot, jusqu'à la phrase voisine (ou la fin du son).
+149. **Lecture avec une sélection : toujours à partir du curseur** (étape 97). Avant, un curseur placé
+     après la sélection faisait rejouer la sélection, alors qu'avant elle la lecture partait du curseur.
+     Maintenant, après la sélection, la lecture part du curseur et va jusqu'à la fin du son. Avant ou dans
+     la sélection : du curseur jusqu'au point Out, comme avant. Avec la boucle en marche, la sélection
+     est jouée comme avant.
+150. **Rétrécir une phrase sans Ctrl : le mot du bord est entraîné dans le silence** (étape 98). Quand le
+     premier (ou le dernier) mot est à son minimum, la phrase continue de rétrécir en l'entraînant, avec
+     ses bouches, dans le silence qui le sépare du mot suivant ; elle s'arrête quand il le touche (les
+     autres mots ne bougent pas). Le mot entraîné est encadré de rouge. Ctrl permet ensuite de pousser
+     les mots suivants (étape 93).
+151. **La sélection suit la phrase sélectionnée** (étape 99). La sélection In/Out posée sur une phrase
+     suit déjà son bord étiré ou rétréci ; maintenant aussi quand on tire son premier ou son dernier
+     mot (la phrase suit le mot, la sélection suit la phrase), et quand on déplace la phrase en entier
+     (la sélection exactement sur la phrase se déplace avec elle). Une autre sélection ne bouge pas.
+152. **Aimant pour les points In et Out** (étape 100). Quand on tire le point In ou le point Out sur la
+     ligne de temps, il se colle au début ou à la fin d'une phrase (de la voix en cours) à moins de
+     8 pixels ; la ligne visée s'allume en rose. Alt tenu : pas d'aimant. Bulle d'aide du bouton et
+     guide PDF mis à jour dans les 8 langues.
+153. **Version 3.1** (étapes 101-102 ; 3.0.1 puis 3.1) : numéro dans Papagayo.pro, l'installeur et le README.
+154. **NOTES_VERSIONS.md** (étape 103) remplace NOTES_VERSION_2.1.md : les notes de la 3.1 et de la 3.0
+     en haut (français et anglais), celles de la 2.1 gardées en dessous.
 
 ## Pas encore traité (étapes suivantes)
 

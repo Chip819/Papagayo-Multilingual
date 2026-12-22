@@ -117,6 +117,7 @@ PAGES = [
             "Durante o arraste, o cursor fica parado, sem som: coloque-o antes no lugar certo e depois leve a palavra até ele.",
             "Se In e Out coincidem com as bordas das palavras, esticar a primeira ou a última palavra também muda a seleção.",
             "Um clique duplo em uma frase, uma palavra ou uma boca toca esse trecho e depois leva o cursor de volta ao início dele."),
+    P('<b>Ctrl</b> ao encolher uma frase por uma borda: quando a palavra da borda está no mínimo, ela empurra as palavras seguintes (os silêncios se fecham, depois as palavras encolhem), até o mínimo da frase; as palavras empurradas ganham moldura vermelha. <b>[[View]] → [[Magnet]]</b> (tecla <b>M</b>): as bordas esticadas ou movidas grudam no ponto In, no ponto Out e no cursor de reprodução, e os pontos In e Out nas bordas das frases; segure <b>Alt</b> para arrastar sem o ímã.'),
 ]),
 ("04", "Travar as frases", "Confirmar as alterações e proteger a sincronização pronta.", [
     P("Depois de mover uma frase, o Papagayo pede confirmação. <b>Não</b> põe tudo de volta. Desative a pergunta com "

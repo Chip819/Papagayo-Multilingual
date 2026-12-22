@@ -40,6 +40,10 @@ ICONS = {
                   '<path d="M8 20h10.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M20 20l-4.2-3.6v7.2z" fill="#fff"/>'),
  'zoom_sel': tile(SLATE, '<path d="M7.5 7.5v17M24.5 7.5v17" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
                   '<rect x="10.5" y="10" width="11" height="12" rx="1.5" fill="#8fd3ff"/><path d="M13 16h6M13.5 16l2-1.8v3.6zM18.5 16l-2-1.8v3.6z" stroke="#2c4f78" stroke-width="1.4" fill="#2c4f78" stroke-linejoin="round"/>'),
+ 'magnet':    tile(BLUE, '<path d="M9.5 8v8.5a6.5 6.5 0 0 0 13 0V8" fill="none" stroke="#fff" stroke-width="4.6"/>'
+                  '<rect x="7.2" y="6.5" width="4.6" height="4.2" fill="#ffd2d0"/><rect x="20.2" y="6.5" width="4.6" height="4.2" fill="#ffd2d0"/>'),
+ 'magnet_on': tile(GREEN, '<path d="M9.5 8v8.5a6.5 6.5 0 0 0 13 0V8" fill="none" stroke="#fff" stroke-width="4.6"/>'
+                  '<rect x="7.2" y="6.5" width="4.6" height="4.2" fill="#ffd2d0"/><rect x="20.2" y="6.5" width="4.6" height="4.2" fill="#ffd2d0"/>'),
 }
 os.makedirs(os.path.join(OUT, 'svg'), exist_ok=True)
 for name, body in ICONS.items():

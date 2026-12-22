@@ -52,7 +52,7 @@ static QString PapagayoVersion()
 #ifdef PAPAGAYO_VERSION_NUMBER
 	return QString(PG_STRINGIFY(PAPAGAYO_VERSION_NUMBER));
 #else
-	return QString("3.0");
+	return QString("3.1");
 #endif
 }
 
@@ -266,6 +266,14 @@ MainWindow::MainWindow(QWidget *parent) :
 	fActLoop = new QAction(loopIcon, tr("Loop Selection"), this);
 	fActLoop->setCheckable(true);
 	fActLoop->setShortcut(QKeySequence(Qt::Key_L));
+	// the magnet: stretched or moved edges stick to In, Out and the play cursor
+	QIcon magnetIcon(":/images/images/magnet.png");
+	magnetIcon.addFile(":/images/images/magnet_on.png", QSize(), QIcon::Normal, QIcon::On);
+	fActMagnet = new QAction(magnetIcon, QString(), this);
+	fActMagnet->setObjectName("actionMagnet");
+	fActMagnet->setCheckable(true);
+	fActMagnet->setShortcut(QKeySequence(Qt::Key_M));
+	fActMagnet->setChecked(QSettings().value("magnet", false).toBool());
 	// arrows: the cursor moves by a frame (Shift: a second) and the sound there is heard
 	const QKeySequence stepKeys[4] = { QKeySequence(Qt::Key_Left), QKeySequence(Qt::Key_Right),
 									   QKeySequence(Qt::SHIFT | Qt::Key_Left), QKeySequence(Qt::SHIFT | Qt::Key_Right) };
@@ -357,6 +365,7 @@ MainWindow::MainWindow(QWidget *parent) :
 	ui->mainToolBar->addAction(fActGoIn);
 	ui->mainToolBar->addAction(fActZoomSel);
 	ui->mainToolBar->addAction(fActGoOut);
+	ui->mainToolBar->addAction(fActMagnet);
 	// right-click on "Zoom to Selection": the same choices as the timeline to remove the selection
 	if (QWidget *zoomSelButton = ui->mainToolBar->widgetForAction(fActZoomSel))
 	{
@@ -419,6 +428,8 @@ MainWindow::MainWindow(QWidget *parent) :
 	viewMenu->addAction(ui->actionAutoZoom);
 	viewMenu->addAction(fActFit);
 	viewMenu->addAction(fActZoomSel);
+	viewMenu->addSeparator();
+	viewMenu->addAction(fActMagnet);
 	viewMenu->addSeparator();
 	fActRulerTime = new QAction(tr("Ruler in Minutes:Seconds"), this);
 	fActRulerTime->setObjectName("actionRulerTime");
@@ -525,6 +536,11 @@ MainWindow::MainWindow(QWidget *parent) :
 	connect(fActPause, SIGNAL(triggered()), ui->waveformView, SLOT(TogglePause())); // pressed again: resumes
 	connect(fActEnd, SIGNAL(triggered()), ui->waveformView, SLOT(GoToEnd()));
 	connect(fActLoop, SIGNAL(toggled(bool)), ui->waveformView, SLOT(SetLoop(bool)));
+	ui->waveformView->SetMagnet(fActMagnet->isChecked());
+	connect(fActMagnet, &QAction::toggled, this, [this](bool on) {
+		ui->waveformView->SetMagnet(on);
+		QSettings().setValue("magnet", on);
+	});
 	// switched on by the user (button, menu or L): with a selection, it plays the selection
 	connect(fActLoop, &QAction::triggered, this, [this](bool on) {
 		if (on)
@@ -686,6 +702,8 @@ void MainWindow::RetranslateTexts()
 	fActStep[2]->setText(tr("Back One Second"));
 	fActStep[3]->setText(tr("Forward One Second"));
 	fActLoop->setText(tr("Loop Selection"));
+	fActMagnet->setText(tr("Magnet"));
+	fActMagnet->setToolTip(tr("Magnet (M): stretched or moved edges stick to In, Out and the play cursor; the In and Out points stick to the edges of the phrases. Hold Alt to drag without it."));
 	for (int i = 0; i < 4; i++)
 		fActSpeed[i]->setText(tr("Speed %1").arg(fSpeedChoice->itemText(i)));
 	fActToggle->setText(tr("Play / Pause"));

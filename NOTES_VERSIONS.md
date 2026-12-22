@@ -1,3 +1,66 @@
+# Notes des versions de Papagayo · Release notes
+
+Les versions publiées : https://github.com/Chip819/Papagayo-Multilingual/releases
+Le détail de chaque correction est dans CORRECTIFS.md.
+
+---
+
+# Papagayo 3.1
+
+**Français**
+- **Ctrl** en rétrécissant une phrase par un bord : le mot du bord, à son minimum, pousse les mots suivants.
+- Sans Ctrl, le mot du bord est entraîné dans le silence jusqu'au mot suivant.
+- La phrase suit son premier et son dernier mot quand on les étire ou les rétrécit.
+- La sélection In/Out suit la phrase sélectionnée (étirée, rétrécie ou déplacée).
+- **Aimant** (touche M) : les bords se collent à In, Out et à la barre de lecture ; In et Out se collent
+  aux bords des phrases. Alt pour glisser sans aimant.
+- Clic droit sur une phrase → **Sélectionner cette phrase**.
+- Correction : avec une sélection, la lecture part toujours du curseur, même après la sélection.
+
+**English**
+- **Ctrl** while shrinking a phrase by an edge: the word at the edge, at its smallest, pushes the next words.
+- Without Ctrl, the word at the edge is carried into the silence up to the next word.
+- A phrase follows its first and last word when they are stretched or shrunk.
+- The In/Out selection follows the selected phrase (stretched, shrunk or moved).
+- **Magnet** (M key): edges stick to In, Out and the play cursor; In and Out stick to the edges of the
+  phrases. Alt to drag without it.
+- Right-click on a phrase → **Select This Phrase**.
+- Fix: with a selection, playback always starts at the cursor, even after the selection.
+
+---
+
+# Papagayo 3.0
+
+**Français**
+- **Synchronisation automatique** sur le son : toute la voix, une sélection ou une seule phrase (clic droit),
+  avec isolation de la voix pour les chansons.
+- **Phrases verrouillées** (cadenas, en rouge), protégées aussi dans le texte parlé (surlignées en rouge).
+- Changer un mot dans le texte ne déplace plus les autres : le mot modifié est encadré de rouge.
+- Étirer un mot ou une phrase garde les bouches à leur place ; les bouches collées restent ensemble.
+- **Thème clair ou sombre**, nouvelles icônes, disposition des fenêtres réglable, **bouche flottante**.
+- **Vos propres jeux de bouches** (Affichage → Jeux de bouches).
+- Renommer une voix dans la liste (double-clic ou F2) ; Ctrl+Z dans le texte parlé remet tout le calage.
+- Flèches gauche/droite image par image avec le son ; molette pour défiler.
+- **Guide PDF illustré en 8 langues** (F1).
+- **Recherche des nouvelles versions** au démarrage (Aide).
+- Les fichiers .pgo s'ouvrent directement dans **xLights**.
+
+**English**
+- **Automatic synchronization** with the sound: whole voice, a selection or a single phrase (right-click),
+  with voice isolation for songs.
+- **Locked phrases** (padlock, in red), also protected in the spoken text (highlighted in red).
+- Changing a word in the text no longer moves the others: the changed word is framed in red.
+- Stretching a word or a phrase keeps the mouths in place; mouths stuck together stay together.
+- **Light or dark theme**, new icons, adjustable layout, **floating mouth**.
+- **Your own mouth sets** (View → Mouth Sets).
+- Rename a voice in the list (double-click or F2); Ctrl+Z in the spoken text restores all the timing.
+- Left/Right arrows step frame by frame with the sound; mouse wheel scrolls.
+- **Illustrated PDF guide in 8 languages** (F1).
+- **Checks for new versions** at startup (Help).
+- .pgo files open directly in **xLights**.
+
+---
+
 # Papagayo 2.1
 
 **Français** · [English below](#english)

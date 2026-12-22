@@ -61,6 +61,8 @@ public:
 	// (as they were when the drag began: `frames`, and the word's end `oldEnd`); the first
 	// mouth follows the start, the last one follows the end, mouths in the way are pushed
 	void StretchWord(LipsyncWord *word, int32 end, const QList<int32> &frames, int32 oldEnd);
+	// the same rules for the mouths, the word's start and end being already set
+	static void PlaceMouths(LipsyncWord *word, int32 end, const QList<int32> &frames, int32 oldEnd);
 	void MoveWord(LipsyncWord *word, int32 delta);
 	void Shift(int32 delta);
 
@@ -91,6 +93,15 @@ public:
 	// the other words do not move; stops against the neighbours and the word's minimum
 	void StretchPhraseStart(LipsyncPhrase *phrase, int32 frame);
 	void StretchPhraseEnd(LipsyncPhrase *phrase, int32 frame, int32 audioDuration);
+	// A phrase stretched or shrunk by one end (0 start, 1 end), from where it was when the drag
+	// began (`before`): the word at that end stretches with it, its mouths keeping their place.
+	// With `push` (Ctrl), going on inwards when that word is at its smallest: it pushes the next
+	// words (closing the silences first, then shrinking them in turn), down to the phrase's
+	// smallest size. The words changed that way are marked (red frame).
+	struct WordState { int32 start, end; QList<int32> mouths; bool edited; };
+	static QList<WordState> Snapshot(LipsyncPhrase *phrase);
+	void StretchPhraseEdge(LipsyncPhrase *phrase, int32 end, int32 frame, const QList<WordState> &before,
+						   bool push, int32 audioDuration);
 	void LayoutPhrase(LipsyncPhrase *phrase);
 	void RebreakWords();
 	// changes the text of one word: in the phrase, and in the voice text

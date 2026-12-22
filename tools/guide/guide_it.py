@@ -120,6 +120,7 @@ PAGES = [
             "portate la parola contro di esso.",
             "Se In e Out coincidono con i bordi delle parole, allungare la prima o l’ultima parola cambia anche la selezione.",
             "Un doppio clic su una frase, una parola o una bocca riproduce quel frammento, poi riporta il cursore al suo inizio."),
+    P('<b>Ctrl</b> restringendo una frase da un bordo: quando la parola del bordo è al minimo, spinge le parole successive (i silenzi si chiudono, poi le parole si restringono), fino al minimo della frase; le parole spinte sono incorniciate di rosso. <b>[[View]] → [[Magnet]]</b> (tasto <b>M</b>): i bordi allungati o spostati si attaccano al punto In, al punto Out e al cursore di riproduzione, e i punti In e Out ai bordi delle frasi; tenete premuto <b>Alt</b> per trascinare senza calamita.'),
 ]),
 ("04", "Bloccare le frasi", "Confermare le modifiche e proteggere la sincronizzazione finita.", [
     P("Dopo lo spostamento di una frase, Papagayo chiede conferma. <b>No</b> rimette tutto a posto. Disattivate la "

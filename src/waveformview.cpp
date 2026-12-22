@@ -8,6 +8,7 @@
 #include <QtMath>
 
 #include "waveformview.h"
+#include <QGuiApplication>
 #include "theme.h"
 #include <QMessageBox>
 #include <QCheckBox>
@@ -372,6 +373,7 @@ void WaveformView::StartAt(int32 frame)
 	if (!player)
 		return;
 	fAudioStopFrame = -1;
+	fPastOut = false;
 	fSegmentEnd = -1; // normal playback (PlaySegment sets it again)
 	fStillCursor = false;
 	ApplySpeed();
@@ -399,7 +401,11 @@ void WaveformView::Play()
 {
 	if (!fDoc || fState == Playing)
 		return;
-	if (fState == Paused && fPlayFrame >= 0 && fPlayFrame < RegionEnd())
+	// the cursor placed after the In/Out selection: play from it to the end of the sound
+	// (as before the selection: playback starts at the cursor), unless looping the selection
+	bool afterSelection = fState == Paused && fPlayFrame >= 0 && fDoc->fOutFrame >= 0
+						  && fPlayFrame > RegionEnd() && !fLoop;
+	if (fState == Paused && fPlayFrame >= 0 && (fPlayFrame < RegionEnd() || afterSelection))
 	{ // resume exactly where it was paused
 		QMediaPlayer *player = fDoc->GetAudioPlayer();
 		if (!player)
@@ -414,6 +420,7 @@ void WaveformView::Play()
 		if (fStillCursor)
 			fSegmentEnd = -1;
 		fStillCursor = false;
+		fPastOut = afterSelection;
 		fPlayTimer->start();
 		emit playStateChanged();
 		update();
@@ -443,6 +450,7 @@ void WaveformView::Stop()
 {
 	if (!fDoc)
 		return;
+	fPastOut = false;
 	if (fState == Playing)
 	{
 		QMediaPlayer *player = fDoc->GetAudioPlayer();
@@ -610,7 +618,7 @@ void WaveformView::onPlaybackTick()
 	}
 	int32 frame = (int32)qFloor((double)ms * fps / 1000.0);
 	bool segment = (fSegmentEnd >= 0);
-	int32 end = segment ? fSegmentEnd : RegionEnd();
+	int32 end = segment ? fSegmentEnd : (fPastOut ? LastFrame() : RegionEnd());
 	bool endOfAudio = (player->mediaStatus() == QMediaPlayer::EndOfMedia);
 	bool atEnd = (frame > end) || endOfAudio; // past the Out point, or the end of the audio
 
@@ -634,6 +642,7 @@ void WaveformView::onPlaybackTick()
 		fState = Stopped;
 		fUserPaused = false;
 		fSegmentEnd = -1;
+		fPastOut = false;
 		fStillCursor = false;	// (the next playback moves the cursor again)
 		emit playStateChanged();
 		return;
@@ -945,6 +954,12 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 			fParentWord = fSelectedWord;
 			fWordMouthsAtPress.clear(); // (where its mouths were: a stretched word keeps them there)
 			fWordEndAtPress = fSelectedWord ? fSelectedWord->fEndFrame : 0;
+			fPhraseStartAtPress = fParentPhrase ? fParentPhrase->fStartFrame : 0;
+			fPhraseEndAtPress = fParentPhrase ? fParentPhrase->fEndFrame : 0;
+			fPhraseAtPress.clear(); // (a phrase stretched by an edge works from where its words were)
+			if (fSelectedPhrase)
+				fPhraseAtPress = LipsyncVoice::Snapshot(fSelectedPhrase);
+			fSnapLine = -1;
 			if (fSelectedWord)
 				for (LipsyncPhoneme *p : fSelectedWord->fPhonemes)
 					fWordMouthsAtPress << p->fFrame;
@@ -993,10 +1008,21 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 			// the In/Out selection sits exactly on the edge being stretched: it will follow it
 			if (fDoc && event->button() == Qt::LeftButton && (fSelectedPhrase || fSelectedWord))
 			{
-				int32 start = fSelectedPhrase ? fSelectedPhrase->fStartFrame : fSelectedWord->fStartFrame;
-				int32 end = fSelectedPhrase ? fSelectedPhrase->fEndFrame : fSelectedWord->fEndFrame;
-				fFollowIn = fDraggingEnd == 0 && fDoc->fInFrame >= 0 && fDoc->fInFrame == start;
-				fFollowOut = fDraggingEnd == 1 && fDoc->fOutFrame >= 0 && fDoc->fOutFrame == end;
+				// (the first or last word of a phrase takes its phrase along: the selection of the phrase follows)
+				fFollowPhrase = fSelectedWord && fParentPhrase
+								&& ((fDraggingEnd == 0 && fParentPhrase->fWords.first() == fSelectedWord)
+									|| (fDraggingEnd == 1 && fParentPhrase->fWords.last() == fSelectedWord));
+				LipsyncPhrase *box = fSelectedPhrase ? fSelectedPhrase : (fFollowPhrase ? fParentPhrase : NULL);
+				int32 start = box ? box->fStartFrame : fSelectedWord->fStartFrame;
+				int32 end = box ? box->fEndFrame : fSelectedWord->fEndFrame;
+				bool onIn = fDoc->fInFrame >= 0 && (fDoc->fInFrame == start
+													|| (fFollowPhrase && fDoc->fInFrame == fSelectedWord->fStartFrame));
+				bool onOut = fDoc->fOutFrame >= 0 && (fDoc->fOutFrame == end
+													  || (fFollowPhrase && fDoc->fOutFrame == fSelectedWord->fEndFrame));
+				fFollowIn = fDraggingEnd == 0 && onIn;
+				fFollowOut = fDraggingEnd == 1 && onOut;
+				if (fDraggingEnd == 2 && onIn && onOut) // the selection is exactly the box moved: it moves with it
+					fFollowIn = fFollowOut = true;
 			}
 			if ((fSelectedPhrase || fSelectedWord) && fDraggingEnd == 2 && event->button() == Qt::LeftButton)
 				setCursor(Qt::ClosedHandCursor); // moving the whole phrase or word
@@ -1081,6 +1107,62 @@ void WaveformView::mouseDoubleClickEvent(QMouseEvent *event)
 	fDoubleClick = false;
 }
 
+// The magnet: an edge line (the start of a frame) close to In, Out or the play cursor, within
+// a few pixels, goes onto it. Alt held: no magnet for this drag. fSnapLine shows where it stuck.
+// The magnet for the In and Out markers: they stick to the start or the end of a phrase
+// (of the current voice) within a few pixels of the mouse.
+int32 WaveformView::SnapToPhrases(int32 line, int mouseX)
+{
+	if (!fMagnet || !fDoc || !fDoc->fCurrentVoice || fNoMagnet)
+		return line;
+	const int kReach = 8; // pixels
+	int best = kReach + 1;
+	int32 result = line;
+	for (LipsyncPhrase *p : fDoc->fCurrentVoice->fPhrases)
+		for (int32 t : {p->fStartFrame, p->fEndFrame + 1})
+		{
+			int d = qMin(qAbs(FrameToX(t) - mouseX), qAbs(FrameToX(t) - FrameToX(line)));
+			if (d < best)
+			{
+				best = d;
+				result = t;
+			}
+		}
+	if (best <= kReach)
+		fSnapLine = result;
+	return result;
+}
+
+int32 WaveformView::Snap(int32 line, bool byMouse)
+{
+	if (!fMagnet || !fDoc || fNoMagnet)
+		return line;
+	const int kReach = 8; // pixels
+	QList<int32> targets;
+	if (fDoc->fInFrame >= 0 && !fFollowIn)
+		targets << fDoc->fInFrame;
+	if (fDoc->fOutFrame >= 0 && !fFollowOut)
+		targets << fDoc->fOutFrame + 1;
+	if (fPlayFrame >= 0)
+		targets << fPlayFrame;
+	int best = kReach + 1;
+	int32 result = line;
+	for (int32 t : targets)
+	{
+		int d = qAbs(FrameToX(t) - FrameToX(line));
+		if (byMouse) // (zoomed in, a frame is wider than the reach: the mouse near the line counts)
+			d = qMin(d, qAbs(FrameToX(t) - fMouseX));
+		if (d < best)
+		{
+			best = d;
+			result = t;
+		}
+	}
+	if (result != line || best == 0)
+		fSnapLine = result;
+	return result;
+}
+
 void WaveformView::mouseMoveEvent(QMouseEvent *event)
 {
 	if (!fDoc)
@@ -1107,6 +1189,10 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 		{ // the markers sit on frame edges (In: left edge of its frame, Out: right
 		  // edge of its frame), so they snap to the edge nearest to the mouse
 			int32 edge = qBound(0, (int32)qRound(event->pos().x() / fFrameWidth), LastFrame() + 1);
+			// magnet: In and Out stick to the edges of the phrases
+			fSnapLine = -1;
+			fNoMagnet = event->modifiers() & Qt::AltModifier;
+			edge = SnapToPhrases(edge, event->pos().x());
 			if (fRulerDrag == RulerIn)
 			{
 				int32 limit = (fDoc->fOutFrame >= 0) ? fDoc->fOutFrame : LastFrame();
@@ -1142,39 +1228,62 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 
 	bool	needUpdate = false;
 
+	fSnapLine = -1;
+	fNoMagnet = event->modifiers() & Qt::AltModifier; // Alt: no magnet for this move
+	fMouseX = event->pos().x();
+	// a block moved: its start or its end may stick to In, Out or the cursor (magnet)
+	auto snapDelta = [this](int32 start, int32 end, int32 delta) {
+		int32 a = Snap(start + delta) - (start + delta);
+		int32 keepLine = fSnapLine;
+		int32 b = Snap(end + 1 + delta) - (end + 1 + delta);
+		if (a != 0 && (b == 0 || qAbs(a) <= qAbs(b)))
+		{
+			fSnapLine = keepLine;
+			return a;
+		}
+		return b;
+	};
+	bool push = event->modifiers() & Qt::ControlModifier; // Ctrl: a phrase can shrink further, pushing its words
+
 	if (fSelectedPhrase)
 	{
 		if (fDraggingEnd == 0)
 		{
-			if (frame != fSelectedPhrase->fStartFrame)
+			int32 to = Snap(frame, true);
+			if (to != fSelectedPhrase->fStartFrame || push)
 			{
 				fDoc->fDirty = true;
-				// only the first word stretches with the phrase: the others stay where they are
-				fDoc->fCurrentVoice->StretchPhraseStart(fSelectedPhrase, frame);
+				// only the first word stretches with the phrase (with Ctrl, pushing the next ones)
+				fDoc->fCurrentVoice->StretchPhraseEdge(fSelectedPhrase, 0, to, fPhraseAtPress, push, fDoc->Duration());
 				needUpdate = true;
 			}
 		}
 		else if (fDraggingEnd == 1)
 		{
-			if (frame != fSelectedPhrase->fEndFrame)
+			int32 to = Snap(frame + 1, true) - 1;
+			if (to != fSelectedPhrase->fEndFrame || push)
 			{
 				fDoc->fDirty = true;
-				// only the last word stretches with the phrase
-				fDoc->fCurrentVoice->StretchPhraseEnd(fSelectedPhrase, frame, fDoc->Duration());
+				// only the last word stretches with the phrase (with Ctrl, pushing the ones before)
+				fDoc->fCurrentVoice->StretchPhraseEdge(fSelectedPhrase, 1, to, fPhraseAtPress, push, fDoc->Duration());
 				needUpdate = true;
 			}
 		}
 		else if (fDraggingEnd == 2)
 		{
-			if (frame != fOldFrame)
+			int32 delta = frame - fOldFrame;
+			int32 stick = snapDelta(fSelectedPhrase->fStartFrame, fSelectedPhrase->fEndFrame, delta);
+			if (delta + stick != 0)
 			{
 				// move the whole phrase as a block (it stops against its neighbours)
 				int32 oldStart = fSelectedPhrase->fStartFrame;
-				fDoc->fCurrentVoice->MovePhrase(fSelectedPhrase, frame - fOldFrame, fDoc->Duration());
-				if (fSelectedPhrase->fStartFrame != oldStart)
+				fDoc->fCurrentVoice->MovePhrase(fSelectedPhrase, delta + stick, fDoc->Duration());
+				int32 moved = fSelectedPhrase->fStartFrame - oldStart;
+				if (moved != 0)
 				{
 					fDoc->fDirty = true;
-					fOldFrame += fSelectedPhrase->fStartFrame - oldStart;
+					// (the grab point follows the mouse, not the magnet)
+					fOldFrame += (moved == delta + stick) ? delta : moved;
 					needUpdate = true;
 				}
 			}
@@ -1184,6 +1293,7 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 	{
 		if (fDraggingEnd == 0)
 		{
+			frame = Snap(frame, true);
 			if (frame != fSelectedWord->fStartFrame)
 			{
 				fDoc->fDirty = true;
@@ -1193,12 +1303,22 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 				if (fSelectedWord->fStartFrame > fSelectedWord->fEndFrame - minLength + 1)
 					fSelectedWord->fStartFrame = fSelectedWord->fEndFrame - minLength + 1;
 				// the mouths stay where they are: only the first one follows the start
+				bool first = fParentPhrase->fWords.first() == fSelectedWord;
+				if (first)
+				{ // (it may go out as far as the phrase before)
+					QList<LipsyncPhrase *> &all = fDoc->fCurrentVoice->fPhrases;
+					int id = all.indexOf(fParentPhrase);
+					fParentPhrase->fStartFrame = (id > 0) ? all[id - 1]->fEndFrame + 1 : 0;
+				}
 				fParentPhrase->StretchWord(fSelectedWord, 0, fWordMouthsAtPress, fWordEndAtPress);
+				if (first) // the phrase follows its first word (shrunk or stretched)
+					fParentPhrase->fStartFrame = fSelectedWord->fStartFrame;
 				needUpdate = true;
 			}
 		}
 		else if (fDraggingEnd == 1)
 		{
+			frame = Snap(frame + 1, true) - 1;
 			if (frame != fSelectedWord->fEndFrame)
 			{
 				fDoc->fDirty = true;
@@ -1207,21 +1327,34 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 				if (fSelectedWord->fEndFrame < fSelectedWord->fStartFrame + minLength - 1)
 					fSelectedWord->fEndFrame = fSelectedWord->fStartFrame + minLength - 1;
 				// the last mouth follows the end; the others stay where they are (pushed if needed)
+				bool last = fParentPhrase->fWords.last() == fSelectedWord;
+				if (last)
+				{ // (it may go out as far as the phrase after, or the end of the sound)
+					QList<LipsyncPhrase *> &all = fDoc->fCurrentVoice->fPhrases;
+					int id = all.indexOf(fParentPhrase);
+					fParentPhrase->fEndFrame = (id < all.size() - 1) ? all[id + 1]->fStartFrame - 1
+																	 : PG_MAX(fDoc->Duration(), fPhraseEndAtPress);
+				}
 				fParentPhrase->StretchWord(fSelectedWord, 1, fWordMouthsAtPress, fWordEndAtPress);
+				if (last) // the phrase follows its last word (shrunk or stretched)
+					fParentPhrase->fEndFrame = fSelectedWord->fEndFrame;
 				needUpdate = true;
 			}
 		}
 		else if (fDraggingEnd == 2)
 		{
-			if (frame != fOldFrame)
+			int32 delta = frame - fOldFrame;
+			int32 stick = snapDelta(fSelectedWord->fStartFrame, fSelectedWord->fEndFrame, delta);
+			if (delta + stick != 0)
 			{
 				// move the whole word as a block (it stops against its neighbours)
 				int32 oldStart = fSelectedWord->fStartFrame;
-				fParentPhrase->MoveWord(fSelectedWord, frame - fOldFrame);
-				if (fSelectedWord->fStartFrame != oldStart)
+				fParentPhrase->MoveWord(fSelectedWord, delta + stick);
+				int32 moved = fSelectedWord->fStartFrame - oldStart;
+				if (moved != 0)
 				{
 					fDoc->fDirty = true;
-					fOldFrame += fSelectedWord->fStartFrame - oldStart;
+					fOldFrame += (moved == delta + stick) ? delta : moved;
 					needUpdate = true;
 				}
 			}
@@ -1231,6 +1364,7 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 	{
 		if (fDraggingEnd == 0)
 		{
+			frame = Snap(frame, true);
 			if (frame != fSelectedPhoneme->fFrame)
 			{
 				fDoc->fDirty = true;
@@ -1244,8 +1378,11 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 	// the In/Out selection that was exactly on the stretched edge follows it
 	if (needUpdate && (fFollowIn || fFollowOut) && (fSelectedPhrase || fSelectedWord))
 	{
+		// (a first or last word dragged: its phrase now starts or ends with it)
 		int32 start = fSelectedPhrase ? fSelectedPhrase->fStartFrame : fSelectedWord->fStartFrame;
 		int32 end = fSelectedPhrase ? fSelectedPhrase->fEndFrame : fSelectedWord->fEndFrame;
+		if (fFollowIn && fFollowOut) // (moved: Out first if it goes right, so that In never passes it)
+			SetPlayRegion(-1, -1);
 		SetPlayRegion(fFollowIn ? start : fDoc->fInFrame, fFollowOut ? end : fDoc->fOutFrame);
 	}
 
@@ -1282,6 +1419,8 @@ void WaveformView::mouseReleaseEvent(QMouseEvent *event)
 	if (fRulerDrag != RulerNone)
 	{ // end of a timeline click/drag
 		fRulerDrag = RulerNone;
+		fSnapLine = -1;
+		update();
 		RegionEditEnd(tr("Set In/Out Points"));
 		return;
 	}
@@ -1798,6 +1937,12 @@ void WaveformView::paintEvent(QPaintEvent *event)
 		dc.setPen(playOutlineCol);
 		dc.drawRect(QRect(x, 0, w, clientHeight));
 	}
+	// ---------- magnet: the line an edge stuck to ----------
+	if ((fDragging || fRulerDrag == RulerIn || fRulerDrag == RulerOut) && fSnapLine >= 0)
+	{
+		int x = FrameToX(fSnapLine);
+		dc.fillRect(QRect(x - 1, 0, 3, clientHeight), QColor(255, 64, 160));
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -2150,6 +2295,10 @@ void WaveformView::ShowPhraseMenu(LipsyncPhrase *phrase, const QPoint &globalPos
 	QAction *toggle = menu.addAction(phrase->fLocked ? tr("Unlock This Phrase") : tr("Lock This Phrase"));
 	toggle->setObjectName("lockPhraseAction");
 	toggle->setEnabled(phrase->fLocked || CanLock());
+	// the phrase as the In/Out selection (to play it in a loop, zoom on it...)
+	QAction *selectThis = menu.addAction(tr("Select This Phrase"));
+	selectThis->setObjectName("selectPhraseAction");
+	selectThis->setEnabled(fDoc->fInFrame != phrase->fStartFrame || fDoc->fOutFrame != phrase->fEndFrame);
 	QAction *syncThis = menu.addAction(tr("Synchronize This Phrase With the Sound"));
 	syncThis->setObjectName("syncPhraseAction");
 	syncThis->setEnabled(!phrase->fLocked && fDoc->GetAudioExtractor() && !phrase->fWords.isEmpty());
@@ -2178,6 +2327,12 @@ void WaveformView::ShowPhraseMenu(LipsyncPhrase *phrase, const QPoint &globalPos
 		SetPhraseLocked(phrase, !phrase->fLocked);
 	else if (chosen == syncThis)
 		emit syncPhraseRequested(phrase);
+	else if (chosen == selectThis)
+	{
+		RegionEditBegin();
+		SetPlayRegion(phrase->fStartFrame, phrase->fEndFrame);
+		RegionEditEnd(tr("Select the Phrase"));
+	}
 	else if (chosen == lockSelection)
 		LockSelection();
 	else if (chosen == unlockSelection)

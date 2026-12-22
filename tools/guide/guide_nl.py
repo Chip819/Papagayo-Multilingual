@@ -121,6 +121,7 @@ PAGES = [
             "Vallen In en Out samen met de randen van de woorden, dan wijzigt het uitrekken van het eerste of laatste "
             "woord ook de selectie.",
             "Een dubbelklik op een zin, woord of mond speelt dat stuk af en zet de cursor daarna terug op het begin ervan."),
+    P('<b>Ctrl</b> bij het verkorten van een zin aan een rand: staat het randwoord op zijn minimum, dan duwt het de volgende woorden (eerst sluiten de stiltes, dan krimpen de woorden), tot het minimum van de zin; geduwde woorden krijgen een rood kader. <b>[[View]] → [[Magnet]]</b> (toets <b>M</b>): uitgerekte of verplaatste randen klikken vast aan In, Out en de afspeelcursor, en de punten In en Out aan de randen van de zinnen; houd <b>Alt</b> ingedrukt om zonder magneet te slepen.'),
 ]),
 ("04", "Zinnen vergrendelen", "Wijzigingen bevestigen en de afgeronde synchronisatie beschermen.", [
     P("Na het verplaatsen van een zin vraagt Papagayo om bevestiging. <b>Nee</b> zet alles terug. Zet de vraag uit "

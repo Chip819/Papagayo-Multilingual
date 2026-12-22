@@ -122,6 +122,7 @@ PAGES = [
             "auch die Auswahl.",
             "Ein Doppelklick auf einen Satz, ein Wort oder einen Mund spielt diesen Abschnitt ab und setzt den Cursor "
             "dann an seinen Anfang zurück."),
+    P('<b>Strg</b> beim Verkürzen eines Satzes am Rand: Ist das Randwort am Minimum, schiebt es die nächsten Wörter (erst die Pausen, dann die Wörter selbst); geschobene Wörter erhalten einen roten Rahmen. <b>[[View]] → [[Magnet]]</b> (Taste <b>M</b>): Ränder rasten an In, Out und dem Abspielcursor ein, In und Out an den Satzrändern; mit <b>Alt</b> ohne Magnet ziehen.'),
 ]),
 ("04", "Sätze sperren", "Änderungen bestätigen und die fertige Synchronisation schützen.", [
     P("Nach dem Verschieben eines Satzes fragt Papagayo nach einer Bestätigung. <b>Nein</b> stellt alles wieder her. "

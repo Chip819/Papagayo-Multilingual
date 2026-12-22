@@ -1,4 +1,4 @@
-Papagayo 3.0
+Papagayo 3.1
 ============
 
 Lipsync tool for animators — version 3.0 by **Stéphan Lemaire** (2026), based on Papagayo 2.0b1 by Mike Clifton (Lost Marble).

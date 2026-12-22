@@ -12,7 +12,7 @@ TARGET = Papagayo
 TEMPLATE = app
 
 # version shown in About and given to the final version (zip, installer)
-PAPAGAYO_VERSION = 3.0
+PAPAGAYO_VERSION = 3.1
 DEFINES += PAPAGAYO_VERSION_NUMBER=$$PAPAGAYO_VERSION
 
 

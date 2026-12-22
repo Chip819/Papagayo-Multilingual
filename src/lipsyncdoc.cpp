@@ -230,7 +230,6 @@ void LipsyncPhrase::MoveWord(LipsyncWord *word, int32 delta)
 void LipsyncPhrase::StretchWord(LipsyncWord *word, int32 end, const QList<int32> &frames, int32 oldEnd)
 {
 	int id = fWords.indexOf(word);
-	int32 n = word->fPhonemes.size();
 	// against the words next to it and the ends of the phrase (as RepositionWord)
 	if (id > 0 && word->fStartFrame < fWords[id - 1]->fEndFrame + 1)
 		word->fStartFrame = fWords[id - 1]->fEndFrame + 1;
@@ -248,6 +247,12 @@ void LipsyncPhrase::StretchWord(LipsyncWord *word, int32 end, const QList<int32>
 		else
 			word->fEndFrame = word->fStartFrame + minLength - 1;
 	}
+	PlaceMouths(word, end, frames, oldEnd);
+}
+
+void LipsyncPhrase::PlaceMouths(LipsyncWord *word, int32 end, const QList<int32> &frames, int32 oldEnd)
+{
+	int32 n = word->fPhonemes.size();
 	if (n == 0 || frames.size() != n)
 		return;
 	// mouths stuck together (on the same frame or on frames side by side) stay together:
@@ -961,6 +966,101 @@ void LipsyncVoice::StretchPhraseStart(LipsyncPhrase *phrase, int32 frame)
 	phrase->fStartFrame = frame;
 	first->fStartFrame = frame;
 	phrase->RepositionWord(first); // (its mouths are spread again inside it)
+}
+
+QList<LipsyncVoice::WordState> LipsyncVoice::Snapshot(LipsyncPhrase *phrase)
+{
+	QList<WordState> list;
+	for (LipsyncWord *w : phrase->fWords)
+	{
+		WordState s;
+		s.start = w->fStartFrame;
+		s.end = w->fEndFrame;
+		s.edited = w->fEdited;
+		for (LipsyncPhoneme *p : w->fPhonemes)
+			s.mouths << p->fFrame;
+		list << s;
+	}
+	return list;
+}
+
+void LipsyncVoice::StretchPhraseEdge(LipsyncPhrase *phrase, int32 end, int32 frame, const QList<WordState> &before,
+									 bool push, int32 audioDuration)
+{
+	int id = fPhrases.indexOf(phrase);
+	int32 n = phrase->fWords.size();
+	if (id < 0 || n == 0 || before.size() != n)
+		return;
+	QList<int32> minLength;
+	int32 total = 0;
+	for (LipsyncWord *w : phrase->fWords)
+	{
+		minLength << w->MinLength();
+		total += minLength.last();
+	}
+	QList<int32> start, stop;
+	for (const WordState &s : before)
+	{
+		start << s.start;
+		stop << s.end;
+	}
+	if (end == 0)
+	{
+		int32 phraseEnd = before.last().end;
+		int32 lowest = (id > 0) ? fPhrases[id - 1]->fEndFrame + 1 : 0;
+		// without Ctrl, the first word, at its smallest, is carried along into the silence before
+		// the next word (it does not touch the others); with Ctrl it pushes them too
+		int32 highest = push ? phraseEnd - total + 1
+							 : ((n > 1) ? before[1].start - minLength.first() : phraseEnd - minLength.first() + 1);
+		highest = PG_MAX(highest, before.first().end - minLength.first() + 1);
+		frame = PG_MAX(PG_MIN(frame, highest), lowest);
+		int32 from = frame; // where the next word may start
+		for (int32 i = 0; i < n; i++)
+		{
+			start[i] = (i == 0) ? frame : PG_MAX(before[i].start, from);
+			stop[i] = PG_MAX(before[i].end, start[i] + minLength[i] - 1);
+			from = stop[i] + 1;
+		}
+		phrase->fStartFrame = frame;
+	}
+	else
+	{
+		int32 phraseStart = before.first().start;
+		int32 highest = (id < fPhrases.size() - 1) ? fPhrases[id + 1]->fStartFrame - 1
+												   : PG_MAX(audioDuration, before.last().end);
+		int32 lowest = push ? phraseStart + total - 1
+							: ((n > 1) ? before[n - 2].end + minLength.last() : phraseStart + minLength.last() - 1);
+		lowest = PG_MIN(lowest, before.last().start + minLength.last() - 1);
+		frame = PG_MIN(PG_MAX(frame, lowest), highest);
+		int32 upTo = frame; // where the word before may end
+		for (int32 i = n - 1; i >= 0; i--)
+		{
+			stop[i] = (i == n - 1) ? frame : PG_MIN(before[i].end, upTo);
+			start[i] = PG_MIN(before[i].start, stop[i] - minLength[i] + 1);
+			upTo = start[i] - 1;
+		}
+		phrase->fEndFrame = frame;
+	}
+	int32 edge = (end == 0) ? 0 : n - 1;
+	for (int32 i = 0; i < n; i++)
+	{
+		LipsyncWord *w = phrase->fWords[i];
+		w->fStartFrame = start[i];
+		w->fEndFrame = stop[i];
+		bool moved = start[i] != before[i].start || stop[i] != before[i].end;
+		if (!moved)
+		{ // (back where it was)
+			for (int32 p = 0; p < w->fPhonemes.size() && p < before[i].mouths.size(); p++)
+				w->fPhonemes[p]->fFrame = before[i].mouths[p];
+			w->fEdited = before[i].edited;
+			continue;
+		}
+		// its mouths: the rules of a word stretched by that end (stuck mouths stay together)
+		LipsyncPhrase::PlaceMouths(w, end, before[i].mouths, before[i].end);
+		// pushed by Ctrl (not just the word at the edge stretching): to be checked
+		bool pushed = (i != edge) || (end == 0 ? stop[i] != before[i].end : start[i] != before[i].start);
+		w->fEdited = before[i].edited || pushed;
+	}
 }
 
 void LipsyncVoice::StretchPhraseEnd(LipsyncPhrase *phrase, int32 frame, int32 audioDuration)

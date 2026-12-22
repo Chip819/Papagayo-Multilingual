@@ -123,6 +123,7 @@ PAGES = [
             "Si In et Out coïncident avec les bords des mots, étirer le premier ou le dernier mot modifie aussi la sélection.",
             "Un double-clic sur une phrase, un mot ou une bouche joue le fragment correspondant, puis ramène le "
             "curseur à son début."),
+    P('<b>Ctrl</b> en rétrécissant une phrase par un bord : quand le mot du bord est à son minimum, il pousse les mots suivants (les silences se ferment, puis les mots rétrécissent), jusqu’au minimum de la phrase ; les mots poussés sont encadrés de rouge. <b>Affichage → Aimant</b> (touche <b>M</b>) : les bords étirés ou déplacés se collent au point In, au point Out et à la barre de lecture, et les points In et Out aux bords des phrases ; tenez <b>Alt</b> pour glisser sans aimant.'),
 ]),
 ("04", "Verrouiller les phrases", "Confirmer les modifications et protéger le calage terminé.", [
     P("Après le déplacement d’une phrase, Papagayo demande confirmation. <b>Non</b> remet tout en place. Désactivez "

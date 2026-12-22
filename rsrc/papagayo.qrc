@@ -25,6 +25,10 @@
         <file>images/loop@2x.png</file>
         <file>images/loop_on.png</file>
         <file>images/loop_on@2x.png</file>
+        <file>images/magnet.png</file>
+        <file>images/magnet@2x.png</file>
+        <file>images/magnet_on.png</file>
+        <file>images/magnet_on@2x.png</file>
         <file>images/open_folder.png</file>
         <file>images/open_folder@2x.png</file>
         <file>images/zoom_fit.png</file>

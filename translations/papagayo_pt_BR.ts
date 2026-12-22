@@ -240,7 +240,7 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
 <context>
     <name>LipsyncDoc</name>
     <message>
-        <location filename="../src/lipsyncdoc.cpp" line="1537" />
+        <location filename="../src/lipsyncdoc.cpp" line="1637" />
         <source>Voice 1</source>
         <translation>Voz 1</translation>
     </message>
@@ -249,24 +249,24 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     <name>MainWindow</name>
     <message>
         <location filename="../src/mainwindow.ui" line="14" />
-        <location filename="../src/mainwindow.cpp" line="1093" />
-        <location filename="../src/mainwindow.cpp" line="1161" />
-        <location filename="../src/mainwindow.cpp" line="1250" />
-        <location filename="../src/mainwindow.cpp" line="1542" />
-        <location filename="../src/mainwindow.cpp" line="1664" />
-        <location filename="../src/mainwindow.cpp" line="1704" />
-        <location filename="../src/mainwindow.cpp" line="2204" />
-        <location filename="../src/mainwindow.cpp" line="2248" />
-        <location filename="../src/mainwindow.cpp" line="2368" />
-        <location filename="../src/mainwindow.cpp" line="2370" />
-        <location filename="../src/mainwindow.cpp" line="2372" />
-        <location filename="../src/mainwindow.cpp" line="2766" />
-        <location filename="../src/mainwindow.cpp" line="2835" />
-        <location filename="../src/mainwindow.cpp" line="2894" />
+        <location filename="../src/mainwindow.cpp" line="1111" />
+        <location filename="../src/mainwindow.cpp" line="1179" />
+        <location filename="../src/mainwindow.cpp" line="1268" />
+        <location filename="../src/mainwindow.cpp" line="1560" />
+        <location filename="../src/mainwindow.cpp" line="1682" />
+        <location filename="../src/mainwindow.cpp" line="1722" />
+        <location filename="../src/mainwindow.cpp" line="2222" />
+        <location filename="../src/mainwindow.cpp" line="2266" />
+        <location filename="../src/mainwindow.cpp" line="2386" />
+        <location filename="../src/mainwindow.cpp" line="2388" />
+        <location filename="../src/mainwindow.cpp" line="2390" />
+        <location filename="../src/mainwindow.cpp" line="2784" />
+        <location filename="../src/mainwindow.cpp" line="2853" />
         <location filename="../src/mainwindow.cpp" line="2912" />
-        <location filename="../src/mainwindow.cpp" line="2941" />
-        <location filename="../src/mainwindow.cpp" line="2951" />
-        <location filename="../src/mainwindow.cpp" line="2977" />
+        <location filename="../src/mainwindow.cpp" line="2930" />
+        <location filename="../src/mainwindow.cpp" line="2959" />
+        <location filename="../src/mainwindow.cpp" line="2969" />
+        <location filename="../src/mainwindow.cpp" line="2995" />
         <source>Papagayo</source>
         <translation>Papagayo</translation>
     </message>
@@ -307,7 +307,7 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="133" />
-        <location filename="../src/mainwindow.cpp" line="2210" />
+        <location filename="../src/mainwindow.cpp" line="2228" />
         <source>Breakdown</source>
         <translation>Decompor</translation>
     </message>
@@ -378,7 +378,7 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="381" />
-        <location filename="../src/mainwindow.cpp" line="665" />
+        <location filename="../src/mainwindow.cpp" line="681" />
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
@@ -389,7 +389,7 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="437" />
-        <location filename="../src/mainwindow.cpp" line="1504" />
+        <location filename="../src/mainwindow.cpp" line="1522" />
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
@@ -400,9 +400,9 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="449" />
-        <location filename="../src/mainwindow.cpp" line="303" />
-        <location filename="../src/mainwindow.cpp" line="705" />
-        <location filename="../src/mainwindow.cpp" line="1593" />
+        <location filename="../src/mainwindow.cpp" line="311" />
+        <location filename="../src/mainwindow.cpp" line="723" />
+        <location filename="../src/mainwindow.cpp" line="1611" />
         <source>Save</source>
         <translation>Salvar</translation>
     </message>
@@ -425,8 +425,8 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     <message>
         <location filename="../src/mainwindow.ui" line="478" />
         <location filename="../src/mainwindow.ui" line="481" />
-        <location filename="../src/mainwindow.cpp" line="305" />
-        <location filename="../src/mainwindow.cpp" line="707" />
+        <location filename="../src/mainwindow.cpp" line="313" />
+        <location filename="../src/mainwindow.cpp" line="725" />
         <source>Stop</source>
         <translation>Parar</translation>
     </message>
@@ -491,80 +491,80 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     <message>
         <location filename="../src/mainwindow.ui" line="554" />
         <location filename="../src/mainwindow.ui" line="557" />
-        <location filename="../src/mainwindow.cpp" line="1494" />
+        <location filename="../src/mainwindow.cpp" line="1512" />
         <source>About Papagayo</source>
         <translation>Sobre o Papagayo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="755" />
+        <location filename="../src/mainwindow.cpp" line="773" />
         <source>&amp;Undo</source>
         <translation>&amp;Desfazer</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="756" />
+        <location filename="../src/mainwindow.cpp" line="774" />
         <source>&amp;Redo</source>
         <translation>&amp;Refazer</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="191" />
-        <location filename="../src/mainwindow.cpp" line="666" />
+        <location filename="../src/mainwindow.cpp" line="682" />
         <source>Ask Before Moving a Phrase</source>
         <translation>Perguntar antes de mover uma frase</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="200" />
-        <location filename="../src/mainwindow.cpp" line="680" />
+        <location filename="../src/mainwindow.cpp" line="696" />
         <source>Personal Dictionary...</source>
         <translation>Dicionário pessoal...</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="206" />
         <location filename="../src/mainwindow.cpp" line="250" />
-        <location filename="../src/mainwindow.cpp" line="667" />
-        <location filename="../src/mainwindow.cpp" line="676" />
+        <location filename="../src/mainwindow.cpp" line="683" />
+        <location filename="../src/mainwindow.cpp" line="692" />
         <source>Synchronize With the Sound...</source>
         <translation>Sincronizar com o som…</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="210" />
-        <location filename="../src/mainwindow.cpp" line="668" />
+        <location filename="../src/mainwindow.cpp" line="684" />
         <source>Ask Before Synchronizing</source>
         <translation>Perguntar antes de sincronizar</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="220" />
-        <location filename="../src/mainwindow.cpp" line="669" />
+        <location filename="../src/mainwindow.cpp" line="685" />
         <source>Isolate the Voice Before Synchronizing</source>
         <translation>Isolar a voz antes de sincronizar</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="224" />
-        <location filename="../src/mainwindow.cpp" line="673" />
+        <location filename="../src/mainwindow.cpp" line="689" />
         <source>Songs with music: the voice is isolated first, so the words are heard better (it takes a while, only the first time for a song; on the graphics card if possible).</source>
         <translation>Músicas com instrumental: primeiro a voz é isolada, para que as palavras sejam mais bem ouvidas (leva um tempo, só na primeira vez para uma música; na placa de vídeo se possível).</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="232" />
-        <location filename="../src/mainwindow.cpp" line="670" />
+        <location filename="../src/mainwindow.cpp" line="686" />
         <source>Lock the Phrases of the Selection</source>
         <translation>Travar as frases da seleção</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="236" />
-        <location filename="../src/mainwindow.cpp" line="671" />
+        <location filename="../src/mainwindow.cpp" line="687" />
         <source>Unlock the Phrases of the Selection</source>
         <translation>Destravar as frases da seleção</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="240" />
-        <location filename="../src/mainwindow.cpp" line="672" />
+        <location filename="../src/mainwindow.cpp" line="688" />
         <source>Unlock All Phrases</source>
         <translation>Destravar todas as frases</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="252" />
-        <location filename="../src/mainwindow.cpp" line="677" />
-        <location filename="../src/mainwindow.cpp" line="1412" />
+        <location filename="../src/mainwindow.cpp" line="693" />
+        <location filename="../src/mainwindow.cpp" line="1430" />
         <source>Listens to the song and places the phrases, words and mouths where they are heard
 (English, French, Spanish, Italian). With an In/Out selection: only the phrases in it.</source>
         <translation>Escuta a música e coloca as frases, as palavras e as bocas onde elas são ouvidas
@@ -572,344 +572,349 @@ e depois escolher "Já tenho o arquivo .zip…".</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="258" />
-        <location filename="../src/mainwindow.cpp" line="681" />
+        <location filename="../src/mainwindow.cpp" line="697" />
         <source>Go to Start</source>
         <translation>Ir para o início</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="260" />
-        <location filename="../src/mainwindow.cpp" line="682" />
+        <location filename="../src/mainwindow.cpp" line="698" />
         <source>Pause</source>
         <translation>Pausar</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="262" />
-        <location filename="../src/mainwindow.cpp" line="683" />
+        <location filename="../src/mainwindow.cpp" line="699" />
         <source>Go to End</source>
         <translation>Ir para o fim</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="266" />
-        <location filename="../src/mainwindow.cpp" line="688" />
+        <location filename="../src/mainwindow.cpp" line="704" />
         <source>Loop Selection</source>
         <translation>Repetir a seleção</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="284" />
-        <location filename="../src/mainwindow.cpp" line="691" />
+        <location filename="../src/mainwindow.cpp" line="292" />
+        <location filename="../src/mainwindow.cpp" line="709" />
         <source>Play / Pause</source>
         <translation>Reproduzir / Pausar</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="286" />
-        <location filename="../src/mainwindow.cpp" line="311" />
-        <location filename="../src/mainwindow.cpp" line="692" />
-        <location filename="../src/mainwindow.cpp" line="711" />
+        <location filename="../src/mainwindow.cpp" line="294" />
+        <location filename="../src/mainwindow.cpp" line="319" />
+        <location filename="../src/mainwindow.cpp" line="710" />
+        <location filename="../src/mainwindow.cpp" line="729" />
         <source>Whole Waveform</source>
         <translation>Onda inteira</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="287" />
-        <location filename="../src/mainwindow.cpp" line="693" />
+        <location filename="../src/mainwindow.cpp" line="295" />
+        <location filename="../src/mainwindow.cpp" line="711" />
         <source>Go to In Point</source>
         <translation>Ir para o ponto In</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="289" />
-        <location filename="../src/mainwindow.cpp" line="694" />
+        <location filename="../src/mainwindow.cpp" line="297" />
+        <location filename="../src/mainwindow.cpp" line="712" />
         <source>Move the cursor to the In point (Shift+I)</source>
         <translation>Mover o cursor para o ponto In (Shift+I)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="290" />
-        <location filename="../src/mainwindow.cpp" line="695" />
+        <location filename="../src/mainwindow.cpp" line="298" />
+        <location filename="../src/mainwindow.cpp" line="713" />
         <source>Go to Out Point</source>
         <translation>Ir para o ponto Out</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="292" />
-        <location filename="../src/mainwindow.cpp" line="696" />
+        <location filename="../src/mainwindow.cpp" line="300" />
+        <location filename="../src/mainwindow.cpp" line="714" />
         <source>Move the cursor to the Out point (Shift+O)</source>
         <translation>Mover o cursor para o ponto Out (Shift+O)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="293" />
-        <location filename="../src/mainwindow.cpp" line="697" />
+        <location filename="../src/mainwindow.cpp" line="301" />
+        <location filename="../src/mainwindow.cpp" line="715" />
         <source>Open Project Folder</source>
         <translation>Abrir a pasta do projeto</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="295" />
-        <location filename="../src/mainwindow.cpp" line="698" />
+        <location filename="../src/mainwindow.cpp" line="303" />
+        <location filename="../src/mainwindow.cpp" line="716" />
         <source>Open the folder of the project in the file explorer</source>
         <translation>Abrir a pasta do projeto no explorador de arquivos</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="297" />
-        <location filename="../src/mainwindow.cpp" line="699" />
+        <location filename="../src/mainwindow.cpp" line="305" />
+        <location filename="../src/mainwindow.cpp" line="717" />
         <source>Zoom to Selection</source>
         <translation>Zoom na seleção</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="299" />
-        <location filename="../src/mainwindow.cpp" line="701" />
+        <location filename="../src/mainwindow.cpp" line="307" />
+        <location filename="../src/mainwindow.cpp" line="719" />
         <source>Zoom to the In/Out selection (Z)</source>
         <translation>Zoom na seleção In/Out (Z)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="300" />
-        <location filename="../src/mainwindow.cpp" line="702" />
+        <location filename="../src/mainwindow.cpp" line="308" />
+        <location filename="../src/mainwindow.cpp" line="720" />
         <source>Clear In/Out Points</source>
         <translation>Limpar os pontos In/Out</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="301" />
-        <location filename="../src/mainwindow.cpp" line="302" />
-        <location filename="../src/mainwindow.cpp" line="703" />
-        <location filename="../src/mainwindow.cpp" line="704" />
+        <location filename="../src/mainwindow.cpp" line="309" />
+        <location filename="../src/mainwindow.cpp" line="310" />
+        <location filename="../src/mainwindow.cpp" line="721" />
+        <location filename="../src/mainwindow.cpp" line="722" />
         <source>Normal Zoom</source>
         <translation>Zoom normal</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="304" />
-        <location filename="../src/mainwindow.cpp" line="706" />
+        <location filename="../src/mainwindow.cpp" line="312" />
+        <location filename="../src/mainwindow.cpp" line="724" />
         <source>Play (from the In point)</source>
         <translation>Reproduzir (a partir do ponto In)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="308" />
-        <location filename="../src/mainwindow.cpp" line="708" />
+        <location filename="../src/mainwindow.cpp" line="316" />
+        <location filename="../src/mainwindow.cpp" line="726" />
         <source>Go to Start (Home)</source>
         <translation>Ir para o início (Home)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="309" />
-        <location filename="../src/mainwindow.cpp" line="709" />
+        <location filename="../src/mainwindow.cpp" line="317" />
+        <location filename="../src/mainwindow.cpp" line="727" />
         <source>Go to End (End)</source>
         <translation>Ir para o fim (End)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="310" />
-        <location filename="../src/mainwindow.cpp" line="710" />
+        <location filename="../src/mainwindow.cpp" line="318" />
+        <location filename="../src/mainwindow.cpp" line="728" />
         <source>Loop the selection (L)</source>
         <translation>Repetir a seleção (L)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="314" />
-        <location filename="../src/mainwindow.cpp" line="712" />
+        <location filename="../src/mainwindow.cpp" line="322" />
+        <location filename="../src/mainwindow.cpp" line="730" />
         <source>Playback speed (keys 1, 2, 3, 4)</source>
         <translation>Velocidade de reprodução (teclas 1, 2, 3, 4)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="326" />
-        <location filename="../src/mainwindow.cpp" line="690" />
+        <location filename="../src/mainwindow.cpp" line="334" />
+        <location filename="../src/mainwindow.cpp" line="708" />
         <source>Speed %1</source>
         <translation>Velocidade %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="368" />
+        <location filename="../src/mainwindow.cpp" line="377" />
         <source>Remove In Point</source>
         <translation>Remover o ponto In</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="369" />
+        <location filename="../src/mainwindow.cpp" line="378" />
         <source>Remove Out Point</source>
         <translation>Remover o ponto Out</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="370" />
+        <location filename="../src/mainwindow.cpp" line="379" />
         <source>Clear Selection</source>
         <translation>Limpar a seleção</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="395" />
-        <location filename="../src/mainwindow.cpp" line="713" />
+        <location filename="../src/mainwindow.cpp" line="404" />
+        <location filename="../src/mainwindow.cpp" line="731" />
         <source>Playback</source>
         <translation>Reprodução</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="415" />
-        <location filename="../src/mainwindow.cpp" line="714" />
+        <location filename="../src/mainwindow.cpp" line="424" />
+        <location filename="../src/mainwindow.cpp" line="732" />
         <source>View</source>
         <translation>Exibir</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="423" />
-        <location filename="../src/mainwindow.cpp" line="700" />
+        <location filename="../src/mainwindow.cpp" line="434" />
+        <location filename="../src/mainwindow.cpp" line="718" />
         <source>Ruler in Minutes:Seconds</source>
         <translation>Régua em minutos:segundos</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="540" />
-        <location filename="../src/mainwindow.cpp" line="715" />
+        <location filename="../src/mainwindow.cpp" line="556" />
+        <location filename="../src/mainwindow.cpp" line="733" />
         <source>Open Recent</source>
         <translation>Abrir recente</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="555" />
-        <location filename="../src/mainwindow.cpp" line="675" />
+        <location filename="../src/mainwindow.cpp" line="571" />
+        <location filename="../src/mainwindow.cpp" line="691" />
         <source>New Project...</source>
         <translation>Novo projeto…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="560" />
-        <location filename="../src/mainwindow.cpp" line="717" />
+        <location filename="../src/mainwindow.cpp" line="576" />
+        <location filename="../src/mainwindow.cpp" line="735" />
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="568" />
-        <location filename="../src/mainwindow.cpp" line="679" />
+        <location filename="../src/mainwindow.cpp" line="584" />
+        <location filename="../src/mainwindow.cpp" line="695" />
         <source>Auto-Save Every 5 Minutes</source>
         <translation>Salvamento automático (a cada 5 minutos)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="660" />
+        <location filename="../src/mainwindow.cpp" line="676" />
         <source>Double-click a voice (or F2) to rename it</source>
         <translation>Clique duas vezes numa voz (ou F2) para renomeá-la</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="684" />
+        <location filename="../src/mainwindow.cpp" line="700" />
         <source>Previous Frame</source>
         <translation>Quadro anterior</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="685" />
+        <location filename="../src/mainwindow.cpp" line="701" />
         <source>Next Frame</source>
         <translation>Próximo quadro</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="686" />
+        <location filename="../src/mainwindow.cpp" line="702" />
         <source>Back One Second</source>
         <translation>Voltar um segundo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="687" />
+        <location filename="../src/mainwindow.cpp" line="703" />
         <source>Forward One Second</source>
         <translation>Avançar um segundo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="716" />
+        <location filename="../src/mainwindow.cpp" line="705" />
+        <source>Magnet</source>
+        <translation>Ímã</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="734" />
         <source>Offer the Last Project at Startup</source>
         <translation>Oferecer o último projeto ao iniciar</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="718" />
+        <location filename="../src/mainwindow.cpp" line="736" />
         <source>Interface Language</source>
         <translation>Idioma da interface</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="719" />
+        <location filename="../src/mainwindow.cpp" line="737" />
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="720" />
+        <location filename="../src/mainwindow.cpp" line="738" />
         <source>Mouth Sets</source>
         <translation>Conjuntos de bocas</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="721" />
+        <location filename="../src/mainwindow.cpp" line="739" />
         <source>Reset the Layout</source>
         <translation>Redefinir a disposição</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="723" />
+        <location filename="../src/mainwindow.cpp" line="741" />
         <source>Mouth</source>
         <translation>Boca</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="727" />
+        <location filename="../src/mainwindow.cpp" line="745" />
         <source>Mouth set:</source>
         <translation>Conjunto de bocas:</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="728" />
+        <location filename="../src/mainwindow.cpp" line="746" />
         <source>Add a Mouth Set...</source>
         <translation>Adicionar um conjunto de bocas…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="729" />
+        <location filename="../src/mainwindow.cpp" line="747" />
         <source>Create a Mouth Set Template...</source>
         <translation>Criar um modelo de conjunto de bocas…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="731" />
+        <location filename="../src/mainwindow.cpp" line="749" />
         <source>Automatic (like Windows)</source>
         <translation>Automático (como o Windows)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="732" />
+        <location filename="../src/mainwindow.cpp" line="750" />
         <source>Light</source>
         <translation>Claro</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="733" />
+        <location filename="../src/mainwindow.cpp" line="751" />
         <source>Dark</source>
         <translation>Escuro</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="734" />
+        <location filename="../src/mainwindow.cpp" line="752" />
         <source>User Guide (PDF)</source>
         <translation>Guia do usuário (PDF)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="737" />
+        <location filename="../src/mainwindow.cpp" line="755" />
         <source>Check for Updates...</source>
         <translation>Procurar atualizações...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="738" />
+        <location filename="../src/mainwindow.cpp" line="756" />
         <source>Check for Updates at Startup</source>
         <translation>Procurar atualizações ao iniciar</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="740" />
+        <location filename="../src/mainwindow.cpp" line="758" />
         <source>Automatic (%1)</source>
         <translation>Automático (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="741" />
+        <location filename="../src/mainwindow.cpp" line="759" />
         <source>The language of Windows</source>
         <translation>O idioma do Windows</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="755" />
+        <location filename="../src/mainwindow.cpp" line="773" />
         <source>&amp;Undo %1</source>
         <translation>&amp;Desfazer: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="756" />
+        <location filename="../src/mainwindow.cpp" line="774" />
         <source>&amp;Redo %1</source>
         <translation>&amp;Refazer: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="811" />
+        <location filename="../src/mainwindow.cpp" line="829" />
         <source>Rename</source>
         <translation>Renomear</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="902" />
+        <location filename="../src/mainwindow.cpp" line="920" />
         <source>Remove the Mouth Set "%1"</source>
         <translation>Remover o conjunto de bocas “%1”</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="903" />
+        <location filename="../src/mainwindow.cpp" line="921" />
         <source>Remove the Mouth Set</source>
         <translation>Remover o conjunto de bocas</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="909" />
+        <location filename="../src/mainwindow.cpp" line="927" />
         <source>Choose the folder of the mouth set</source>
         <translation>Escolha a pasta do conjunto de bocas</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="921" />
+        <location filename="../src/mainwindow.cpp" line="939" />
         <source>Add a Mouth Set</source>
         <translation>Adicionar um conjunto de bocas</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="922" />
+        <location filename="../src/mainwindow.cpp" line="940" />
         <source>The folder "%1" must hold one picture (PNG or JPG) for each mouth shape, named:
 %2
 
@@ -924,22 +929,22 @@ Faltam: %3
 Exibir &gt; Conjuntos de bocas &gt; Criar um modelo de conjunto de bocas… prepara uma pasta para preencher.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="935" />
+        <location filename="../src/mainwindow.cpp" line="953" />
         <source>Where to create the template folder</source>
         <translation>Onde criar a pasta de modelo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="940" />
+        <location filename="../src/mainwindow.cpp" line="958" />
         <source>My Mouths</source>
         <translation>Minhas bocas</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="944" />
+        <location filename="../src/mainwindow.cpp" line="962" />
         <source>Create a Mouth Set Template</source>
         <translation>Criar um modelo de conjunto de bocas</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="945" />
+        <location filename="../src/mainwindow.cpp" line="963" />
         <source>The folder "%1" holds the 10 mouth shapes of "Mouth 1" and a guide (README.txt).
 
 Replace the pictures with your own drawings, keeping their names, then choose the folder in View &gt; Mouth Sets &gt; Add a Mouth Set...</source>
@@ -948,33 +953,33 @@ Replace the pictures with your own drawings, keeping their names, then choose th
 Substitua as imagens pelos seus desenhos mantendo os nomes e depois escolha a pasta em Exibir &gt; Conjuntos de bocas &gt; Adicionar um conjunto de bocas…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1094" />
-        <location filename="../src/mainwindow.cpp" line="2942" />
+        <location filename="../src/mainwindow.cpp" line="1112" />
+        <location filename="../src/mainwindow.cpp" line="2960" />
         <source>Error opening audio file.
 Papagayo can read WAV, AIFF and MP3 files.</source>
         <translation>Erro ao abrir o arquivo de áudio.
 O Papagayo lê arquivos WAV, AIFF e MP3.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1095" />
-        <location filename="../src/mainwindow.cpp" line="1161" />
+        <location filename="../src/mainwindow.cpp" line="1113" />
+        <location filename="../src/mainwindow.cpp" line="1179" />
         <source>Error opening file:
 %1</source>
         <translation>Erro ao abrir o arquivo:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1128" />
+        <location filename="../src/mainwindow.cpp" line="1146" />
         <source>Save the New Project</source>
         <translation>Salvar o novo projeto</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1138" />
+        <location filename="../src/mainwindow.cpp" line="1156" />
         <source>New Project</source>
         <translation>Novo projeto</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1139" />
+        <location filename="../src/mainwindow.cpp" line="1157" />
         <source>Open a lyrics file (.txt) for this song?
 
 Its text goes into the voice, one phrase per line.</source>
@@ -983,188 +988,193 @@ Its text goes into the voice, one phrase per line.</source>
 O texto vai para a voz, uma frase por linha.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1155" />
-        <location filename="../src/mainwindow.cpp" line="1172" />
-        <location filename="../src/mainwindow.cpp" line="1179" />
+        <location filename="../src/mainwindow.cpp" line="1173" />
+        <location filename="../src/mainwindow.cpp" line="1190" />
+        <location filename="../src/mainwindow.cpp" line="1197" />
         <source>Open the Lyrics</source>
         <translation>Abrir a letra</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1155" />
+        <location filename="../src/mainwindow.cpp" line="1173" />
         <source>Text files (*.txt);;All files (*)</source>
         <translation>Arquivos de texto (*.txt);;Todos os arquivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1173" />
-        <location filename="../src/mainwindow.cpp" line="2164" />
-        <location filename="../src/mainwindow.cpp" line="2590" />
+        <location filename="../src/mainwindow.cpp" line="1191" />
+        <location filename="../src/mainwindow.cpp" line="2182" />
+        <location filename="../src/mainwindow.cpp" line="2608" />
         <source>No room in the timeline for this phrase: make room first (move or shorten the phrases next to it).</source>
         <translation>Não há espaço na linha do tempo para esta frase: abra espaço primeiro (mova ou encurte as frases vizinhas).</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1180" />
+        <location filename="../src/mainwindow.cpp" line="1198" />
         <source>These lyrics would remove or change locked phrases (%1).
 Unlock them first: right-click on the phrase, or Unlock All Phrases.</source>
         <translation>Esta letra apagaria ou modificaria frases travadas (%1).
 Destrave-as primeiro: clique direito na frase, ou Destravar todas as frases.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1192" />
+        <location filename="../src/mainwindow.cpp" line="1210" />
         <source>New Project: Frames per Second</source>
         <translation>Novo projeto: quadros por segundo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1194" />
+        <location filename="../src/mainwindow.cpp" line="1212" />
         <source>How many frames per second for "%1"?
 You can change it later in the FPS field.</source>
         <translation>Quantos quadros por segundo para "%1"?
 Você pode mudar isso depois no campo FPS.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1198" />
+        <location filename="../src/mainwindow.cpp" line="1216" />
         <source>xLights, 50 ms timing</source>
         <translation>xLights, intervalo de 50 ms</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1199" />
+        <location filename="../src/mainwindow.cpp" line="1217" />
         <source>film, animation</source>
         <translation>cinema, animação</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1200" />
+        <location filename="../src/mainwindow.cpp" line="1218" />
         <source>PAL video (Europe)</source>
         <translation>vídeo PAL (Europa)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1201" />
+        <location filename="../src/mainwindow.cpp" line="1219" />
         <source>NTSC video (America)</source>
         <translation>vídeo NTSC (América)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1202" />
+        <location filename="../src/mainwindow.cpp" line="1220" />
         <source>xLights, 25 ms timing</source>
         <translation>xLights, intervalo de 25 ms</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1203" />
-        <location filename="../src/mainwindow.cpp" line="1204" />
+        <location filename="../src/mainwindow.cpp" line="1221" />
+        <location filename="../src/mainwindow.cpp" line="1222" />
         <source>high frame rate video</source>
         <translation>vídeo de alta taxa de quadros</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1220" />
+        <location filename="../src/mainwindow.cpp" line="1238" />
         <source>Other:</source>
         <translation>Outro:</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1251" />
+        <location filename="../src/mainwindow.cpp" line="1269" />
         <source>The document has been modified.
 Do you want to save your changes?</source>
         <translation>O documento foi modificado.
 Deseja salvar as alterações?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1410" />
-        <location filename="../src/mainwindow.cpp" line="2486" />
+        <location filename="../src/mainwindow.cpp" line="1428" />
+        <location filename="../src/mainwindow.cpp" line="2504" />
         <source>Some phrases are locked: synchronization is no longer possible.
 Unlock them (right-click on a phrase, or Edit menu), or use Breakdown.</source>
         <translation>Algumas frases estão travadas: a sincronização não é mais possível.
 Destrave-as (clique direito numa frase, ou menu Editar), ou use Decompor.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1482" />
+        <location filename="../src/mainwindow.cpp" line="1500" />
         <source>Version: %1</source>
         <translation>Versão: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1482" />
+        <location filename="../src/mainwindow.cpp" line="1500" />
         <source>License: GPLv3</source>
         <translation>Licença: GPLv3</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1483" />
+        <location filename="../src/mainwindow.cpp" line="1501" />
         <source>A lip-sync tool for use with %1</source>
         <translation>Uma ferramenta de sincronia labial para %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1484" />
+        <location filename="../src/mainwindow.cpp" line="1502" />
         <source>(formerly %1)</source>
         <translation>(antigo %1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1485" />
+        <location filename="../src/mainwindow.cpp" line="1503" />
         <source>English pronunciation: the Carnegie Mellon %1</source>
         <translation>Pronúncia inglesa: o %1 da Carnegie Mellon</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1487" />
+        <location filename="../src/mainwindow.cpp" line="1505" />
         <source>Automatic synchronization: %1</source>
         <translation>Sincronização automática: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1488" />
+        <location filename="../src/mainwindow.cpp" line="1506" />
         <source>Voice isolation: the %1 model and %2</source>
         <translation>Isolamento da voz: o modelo %1 e %2</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1486" />
+        <location filename="../src/mainwindow.cpp" line="1504" />
         <source>3D mouth shapes provided by %1</source>
         <translation>Bocas 3D fornecidas por %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1491" />
+        <location filename="../src/mainwindow.cpp" line="706" />
+        <source>Magnet (M): stretched or moved edges stick to In, Out and the play cursor; the In and Out points stick to the edges of the phrases. Hold Alt to drag without it.</source>
+        <translation>Ímã (M): as bordas esticadas ou movidas grudam no ponto In, no ponto Out e no cursor de reprodução; os pontos In e Out grudam nas bordas das frases. Segure Alt para arrastar sem o ímã.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1509" />
         <source>Version %1: %2</source>
         <translation>Versão %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1492" />
+        <location filename="../src/mainwindow.cpp" line="1510" />
         <source>and with %1, which opens its .pgo files directly</source>
         <translation>e para o %1, que abre diretamente seus arquivos .pgo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1505" />
+        <location filename="../src/mainwindow.cpp" line="1523" />
         <source>Papagayo and Audio files (*.pgo *.wav *.aif *.aiff *.mp3)</source>
         <translation>Arquivos do Papagayo e de áudio (*.pgo *.wav *.aif *.aiff *.mp3)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1520" />
+        <location filename="../src/mainwindow.cpp" line="1538" />
         <source>New Project: Choose the Song</source>
         <translation>Novo projeto: escolher a música</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1522" />
+        <location filename="../src/mainwindow.cpp" line="1540" />
         <source>Audio files (*.wav *.aif *.aiff *.mp3)</source>
         <translation>Arquivos de áudio (*.wav *.aif *.aiff *.mp3)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1543" />
+        <location filename="../src/mainwindow.cpp" line="1561" />
         <source>Could not save the file:
 %1</source>
         <translation>Não foi possível salvar o arquivo:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1580" />
+        <location filename="../src/mainwindow.cpp" line="1598" />
         <source>Auto-save failed: could not save the file %1</source>
         <translation>Falha no salvamento automático: não foi possível salvar o arquivo %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1588" />
+        <location filename="../src/mainwindow.cpp" line="1606" />
         <source>Saved automatically at %1</source>
         <translation>Salvo automaticamente às %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1602" />
+        <location filename="../src/mainwindow.cpp" line="1620" />
         <source>Untitled.pgo</source>
         <translation>Sem título.pgo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1620" />
+        <location filename="../src/mainwindow.cpp" line="1638" />
         <source>Papagayo files (*.pgo)</source>
         <translation>Arquivos do Papagayo (*.pgo)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1665" />
+        <location filename="../src/mainwindow.cpp" line="1683" />
         <source>Change the frame rate from %1 to %2 fps.
 
 Convert the timing: phrases, words and mouths stay at the same moment of the audio (recommended).
@@ -1175,22 +1185,22 @@ Converter a sincronia: frases, palavras e bocas ficam no mesmo momento do áudio
 Manter os números de quadro: tudo mantém o seu número de quadro e, portanto, se desloca no tempo.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1670" />
+        <location filename="../src/mainwindow.cpp" line="1688" />
         <source>Convert the Timing</source>
         <translation>Converter a sincronia</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1671" />
+        <location filename="../src/mainwindow.cpp" line="1689" />
         <source>Keep Frame Numbers</source>
         <translation>Manter os números de quadro</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1700" />
+        <location filename="../src/mainwindow.cpp" line="1718" />
         <source>Change FPS</source>
         <translation>Mudar o FPS</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1705" />
+        <location filename="../src/mainwindow.cpp" line="1723" />
         <source>At %1 fps, %2 phrase(s) have more sounds than frames.
 Their words were spread evenly over the phrase: please check them.
 (Ctrl+Z goes back to the previous frame rate.)</source>
@@ -1199,59 +1209,59 @@ As palavras foram distribuídas por igual na frase: verifique-as.
 (Ctrl+Z volta à taxa de quadros anterior.)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1717" />
+        <location filename="../src/mainwindow.cpp" line="1735" />
         <source>Voice</source>
         <translation>Voz</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1733" />
-        <location filename="../src/mainwindow.cpp" line="1813" />
+        <location filename="../src/mainwindow.cpp" line="1751" />
+        <location filename="../src/mainwindow.cpp" line="1831" />
         <source>New Voice</source>
         <translation>Nova voz</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1780" />
+        <location filename="../src/mainwindow.cpp" line="1798" />
         <source>%1 (copy)</source>
         <translation>%1 (cópia)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1796" />
+        <location filename="../src/mainwindow.cpp" line="1814" />
         <source>Clone Voice</source>
         <translation>Clonar a voz</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1815" />
+        <location filename="../src/mainwindow.cpp" line="1833" />
         <source>The text of the new voice "%1":</source>
         <translation>O texto da nova voz "%1":</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1816" />
+        <location filename="../src/mainwindow.cpp" line="1834" />
         <source>Open a lyrics file (.txt)...</source>
         <translation>Abrir um arquivo de letra (.txt)...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1818" />
+        <location filename="../src/mainwindow.cpp" line="1836" />
         <source>Copy the text of the voice:</source>
         <translation>Copiar o texto da voz:</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1824" />
+        <location filename="../src/mainwindow.cpp" line="1842" />
         <source>Leave it empty (type it later)</source>
         <translation>Deixar vazia (digitar depois)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1836" />
+        <location filename="../src/mainwindow.cpp" line="1854" />
         <source>(no voice has text yet)</source>
         <translation>(nenhuma voz tem texto ainda)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1866" />
-        <location filename="../src/mainwindow.cpp" line="1893" />
+        <location filename="../src/mainwindow.cpp" line="1884" />
+        <location filename="../src/mainwindow.cpp" line="1911" />
         <source>Delete Voice</source>
         <translation>Excluir a voz</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1867" />
+        <location filename="../src/mainwindow.cpp" line="1885" />
         <source>Delete the voice "%1", with its text, phrases, words and mouths?
 
 (Ctrl+Z brings it back.)</source>
@@ -1260,83 +1270,83 @@ As palavras foram distribuídas por igual na frase: verifique-as.
 (Ctrl+Z a traz de volta.)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1945" />
-        <location filename="../src/mainwindow.cpp" line="1957" />
+        <location filename="../src/mainwindow.cpp" line="1963" />
+        <location filename="../src/mainwindow.cpp" line="1975" />
         <source>Rename Voice</source>
         <translation>Renomear a voz</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2155" />
-        <location filename="../src/mainwindow.cpp" line="2481" />
+        <location filename="../src/mainwindow.cpp" line="2173" />
+        <location filename="../src/mainwindow.cpp" line="2499" />
         <source>This phrase is locked: unlock it before changing or deleting it.</source>
         <translation>Esta frase está travada: destrave-a antes de modificá-la ou apagá-la.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2185" />
+        <location filename="../src/mainwindow.cpp" line="2203" />
         <source>Edit Text</source>
         <translation>Editar o texto</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2200" />
+        <location filename="../src/mainwindow.cpp" line="2218" />
         <source>This will recompute the breakdown and timing of the whole voice.
 Any timing adjusted by hand will be lost. Continue?</source>
         <translation>A decomposição e a sincronia de toda a voz serão recalculadas.
 Qualquer sincronia ajustada à mão será perdida. Continuar?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2203" />
+        <location filename="../src/mainwindow.cpp" line="2221" />
         <source>The padlocks of the phrases are removed too.</source>
         <translation>Os cadeados das frases também são removidos.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2234" />
+        <location filename="../src/mainwindow.cpp" line="2252" />
         <source>.dat</source>
         <translation>.dat</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2238" />
+        <location filename="../src/mainwindow.cpp" line="2256" />
         <source>Export</source>
         <translation>Exportar</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2239" />
+        <location filename="../src/mainwindow.cpp" line="2257" />
         <source>DAT files (*.dat)</source>
         <translation>Arquivos DAT (*.dat)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2249" />
+        <location filename="../src/mainwindow.cpp" line="2267" />
         <source>Could not export the file:
 %1</source>
         <translation>Não foi possível exportar o arquivo:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2370" />
+        <location filename="../src/mainwindow.cpp" line="2388" />
         <source>Untitled</source>
         <translation>Sem título</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2422" />
+        <location filename="../src/mainwindow.cpp" line="2440" />
         <source>Change Language</source>
         <translation>Mudar o idioma</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2472" />
+        <location filename="../src/mainwindow.cpp" line="2490" />
         <source>Automatic Synchronization</source>
         <translation>Sincronização automática</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2472" />
+        <location filename="../src/mainwindow.cpp" line="2490" />
         <source>Synchronize This Phrase With the Sound</source>
         <translation>Sincronizar esta frase com o som</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2476" />
+        <location filename="../src/mainwindow.cpp" line="2494" />
         <source>Automatic synchronization listens to English, French, Spanish and Italian.</source>
         <translation>A sincronização automática escuta inglês, francês, espanhol e italiano.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2492" />
+        <location filename="../src/mainwindow.cpp" line="2510" />
         <source>The listening program is missing:
 %1
 
@@ -1347,47 +1357,47 @@ It comes with Papagayo, in its "vosk" folder.</source>
 Ele vem com o Papagayo, na pasta "vosk".</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2502" />
+        <location filename="../src/mainwindow.cpp" line="2520" />
         <source>Automatic synchronization will place again the phrase "%1", with its words and mouths, between the phrases next to it. The other phrases do not move.</source>
         <translation>A sincronização automática vai recolocar a frase “%1”, com suas palavras e bocas, entre as frases vizinhas. As outras frases não se movem.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2504" />
+        <location filename="../src/mainwindow.cpp" line="2522" />
         <source>Automatic synchronization will place again the phrases of the In/Out selection, with their words and mouths.</source>
         <translation>A sincronização automática vai reposicionar as frases da seleção In/Out, com suas palavras e bocas.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2506" />
+        <location filename="../src/mainwindow.cpp" line="2524" />
         <source>Automatic synchronization will place again all the phrases of the voice "%1", with their words and mouths.</source>
         <translation>A sincronização automática vai reposicionar todas as frases da voz "%1", com suas palavras e bocas.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2508" />
+        <location filename="../src/mainwindow.cpp" line="2526" />
         <source>The timing done so far will be replaced. Ctrl+Z can undo it afterwards.</source>
         <translation>O ajuste feito até agora será substituído. Ctrl+Z pode desfazer depois.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2509" />
+        <location filename="../src/mainwindow.cpp" line="2527" />
         <source>Continue?</source>
         <translation>Continuar?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2511" />
+        <location filename="../src/mainwindow.cpp" line="2529" />
         <source>Synchronize</source>
         <translation>Sincronizar</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2514" />
+        <location filename="../src/mainwindow.cpp" line="2532" />
         <source>Don't ask again (Edit menu: Ask Before Synchronizing)</source>
         <translation>Não perguntar de novo (menu Editar: Perguntar antes de sincronizar)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2518" />
+        <location filename="../src/mainwindow.cpp" line="2536" />
         <source>Isolate the voice first (song with music; takes a while the first time)</source>
         <translation>Isolar primeiro a voz (música com instrumental; leva um tempo na primeira vez)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2556" />
+        <location filename="../src/mainwindow.cpp" line="2574" />
         <source>The voice isolation program is missing:
 %1
 
@@ -1398,27 +1408,27 @@ It comes with Papagayo, in its "vocals" folder.</source>
 Ele vem com o Papagayo, na pasta "vocals".</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2608" />
+        <location filename="../src/mainwindow.cpp" line="2626" />
         <source>There is no phrase in the selection.</source>
         <translation>Não há nenhuma frase na seleção.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2609" />
+        <location filename="../src/mainwindow.cpp" line="2627" />
         <source>There is no text to synchronize.</source>
         <translation>Não há texto para sincronizar.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2663" />
+        <location filename="../src/mainwindow.cpp" line="2681" />
         <source>Synchronize With the Sound</source>
         <translation>Sincronizar com o som</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2663" />
+        <location filename="../src/mainwindow.cpp" line="2681" />
         <source>Synchronize This Phrase</source>
         <translation>Sincronizar esta frase</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2676" />
+        <location filename="../src/mainwindow.cpp" line="2694" />
         <source>No word of the text was recognized in the sound: the words were spread over the sound, to be placed by hand.
 
 Check the language of the voice (bottom left). With music, isolating the voice first gives much better results (Edit menu: Isolate the Voice Before Synchronizing).</source>
@@ -1427,37 +1437,37 @@ Check the language of the voice (bottom left). With music, isolating the voice f
 Verifique o idioma da voz (embaixo à esquerda). Com instrumental, isolar primeiro a voz dá resultados muito melhores (menu Editar: Isolar a voz antes de sincronizar).</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2682" />
+        <location filename="../src/mainwindow.cpp" line="2700" />
         <source>%1 words out of %2 were recognized and placed on the sound.</source>
         <translation>%1 de %2 palavras foram reconhecidas e posicionadas no som.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2684" />
+        <location filename="../src/mainwindow.cpp" line="2702" />
         <source>%1 words were not recognized: they are placed between their neighbours and outlined in red in the waveform, for you to check.</source>
         <translation>%1 palavras não foram reconhecidas: foram colocadas entre as vizinhas e contornadas de vermelho na onda, para você conferir.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2687" />
+        <location filename="../src/mainwindow.cpp" line="2705" />
         <source>Ctrl+Z undoes the whole synchronization.</source>
         <translation>Ctrl+Z desfaz toda a sincronização.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2687" />
+        <location filename="../src/mainwindow.cpp" line="2705" />
         <source>Ctrl+Z undoes it.</source>
         <translation>Ctrl+Z desfaz.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2708" />
+        <location filename="../src/mainwindow.cpp" line="2726" />
         <source>Personal Dictionary</source>
         <translation>Dicionário pessoal</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2710" />
+        <location filename="../src/mainwindow.cpp" line="2728" />
         <source>%1 word(s) of the project updated from the personal dictionary.</source>
         <translation>%1 palavra(s) do projeto atualizada(s) a partir do dicionário pessoal.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2767" />
+        <location filename="../src/mainwindow.cpp" line="2785" />
         <source>Open the last project?
 
 %1</source>
@@ -1466,34 +1476,34 @@ Verifique o idioma da voz (embaixo à esquerda). Com instrumental, isolar primei
 %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2771" />
+        <location filename="../src/mainwindow.cpp" line="2789" />
         <source>Don't ask again (File menu: Offer the Last Project at Startup)</source>
         <translation>Não perguntar de novo (menu Arquivo: Oferecer o último projeto ao iniciar)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2810" />
+        <location filename="../src/mainwindow.cpp" line="2828" />
         <source>(missing)</source>
         <translation>(ausente)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2819" />
+        <location filename="../src/mainwindow.cpp" line="2837" />
         <source>(empty)</source>
         <translation>(vazio)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2822" />
+        <location filename="../src/mainwindow.cpp" line="2840" />
         <source>Clear List</source>
         <translation>Limpar a lista</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2835" />
+        <location filename="../src/mainwindow.cpp" line="2853" />
         <source>This file no longer exists:
 %1</source>
         <translation>Este arquivo não existe mais:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2895" />
+        <location filename="../src/mainwindow.cpp" line="2913" />
         <source>The audio file of this project was not found:
 %1
 
@@ -1510,17 +1520,17 @@ Um arquivo com o mesmo nome foi encontrado aqui:
 Usar este arquivo?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2900" />
+        <location filename="../src/mainwindow.cpp" line="2918" />
         <source>Use This File</source>
         <translation>Usar este arquivo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2901" />
+        <location filename="../src/mainwindow.cpp" line="2919" />
         <source>Locate Another...</source>
         <translation>Localizar outro...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2913" />
+        <location filename="../src/mainwindow.cpp" line="2931" />
         <source>The audio file of this project was not found:
 %1
 
@@ -1531,22 +1541,22 @@ It may have been moved, renamed or deleted. Do you want to locate it?</source>
 Ele pode ter sido movido, renomeado ou excluído. Deseja localizá-lo?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2917" />
+        <location filename="../src/mainwindow.cpp" line="2935" />
         <source>Locate...</source>
         <translation>Localizar...</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2929" />
+        <location filename="../src/mainwindow.cpp" line="2947" />
         <source>Locate the audio file</source>
         <translation>Localizar o arquivo de áudio</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2930" />
+        <location filename="../src/mainwindow.cpp" line="2948" />
         <source>Audio files (*.wav *.aif *.aiff *.mp3);;All files (*)</source>
         <translation>Arquivos de áudio (*.wav *.aif *.aiff *.mp3);;Todos os arquivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2952" />
+        <location filename="../src/mainwindow.cpp" line="2970" />
         <source>This audio file does not have the same length as the original one (%1 frames instead of %2).
 The timing may no longer match the sound.
 
@@ -1557,7 +1567,7 @@ A sincronia pode não corresponder mais ao som.
 Usar mesmo assim?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="2977" />
+        <location filename="../src/mainwindow.cpp" line="2995" />
         <source>This project has no folder yet: save it first.</source>
         <translation>Este projeto ainda não tem pasta: salve-o primeiro.</translation>
     </message>
@@ -1961,83 +1971,83 @@ Instale-o e sincronize de novo.</translation>
 <context>
     <name>WaveformView</name>
     <message>
-        <location filename="../src/waveformview.cpp" line="729" />
-        <location filename="../src/waveformview.cpp" line="793" />
+        <location filename="../src/waveformview.cpp" line="738" />
+        <location filename="../src/waveformview.cpp" line="802" />
         <source>Clear Selection</source>
         <translation>Limpar a seleção</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="769" />
+        <location filename="../src/waveformview.cpp" line="778" />
         <source>The selection is set: drag its In or Out marker, or right-click → Clear Selection.</source>
         <translation>A seleção está definida: arraste a marca In ou Out, ou clique direito → Limpar a seleção.</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="788" />
+        <location filename="../src/waveformview.cpp" line="797" />
         <source>Set In Point Here</source>
         <translation>Definir o ponto In aqui</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="789" />
+        <location filename="../src/waveformview.cpp" line="798" />
         <source>Set Out Point Here</source>
         <translation>Definir o ponto Out aqui</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="791" />
-        <location filename="../src/waveformview.cpp" line="2051" />
+        <location filename="../src/waveformview.cpp" line="800" />
+        <location filename="../src/waveformview.cpp" line="2196" />
         <source>Remove In Point</source>
         <translation>Remover o ponto In</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="792" />
-        <location filename="../src/waveformview.cpp" line="2060" />
+        <location filename="../src/waveformview.cpp" line="801" />
+        <location filename="../src/waveformview.cpp" line="2205" />
         <source>Remove Out Point</source>
         <translation>Remover o ponto Out</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="987" />
+        <location filename="../src/waveformview.cpp" line="1002" />
         <source>This phrase is locked (right-click on it to unlock it).</source>
         <translation>Esta frase está travada (clique direito nela para destravar).</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1285" />
+        <location filename="../src/waveformview.cpp" line="1424" />
         <source>Set In/Out Points</source>
         <translation>Definir os pontos In/Out</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1289" />
+        <location filename="../src/waveformview.cpp" line="1428" />
         <source>Adjust Timing</source>
         <translation>Ajustar a sincronia</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1320" />
+        <location filename="../src/waveformview.cpp" line="1459" />
         <source>Edit Pronunciation</source>
         <translation>Editar a pronúncia</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1333" />
+        <location filename="../src/waveformview.cpp" line="1472" />
         <source>Edit Word</source>
         <translation>Editar a palavra</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1375" />
+        <location filename="../src/waveformview.cpp" line="1514" />
         <source>Edit Pronunciation (all "%1")</source>
         <translation>Editar a pronúncia (todas as “%1”)</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1379" />
-        <location filename="../src/waveformview.cpp" line="1418" />
+        <location filename="../src/waveformview.cpp" line="1518" />
+        <location filename="../src/waveformview.cpp" line="1557" />
         <source>Papagayo</source>
         <translation>Papagayo</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1379" />
+        <location filename="../src/waveformview.cpp" line="1518" />
         <source>Could not save the personal dictionary:
 %1</source>
         <translation>Não foi possível salvar o dicionário pessoal:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1419" />
+        <location filename="../src/waveformview.cpp" line="1558" />
         <source>Moving or resizing this phrase also moves its words and phonemes.
 
 Do you agree?</source>
@@ -2046,68 +2056,78 @@ Do you agree?</source>
 Você concorda?</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1422" />
+        <location filename="../src/waveformview.cpp" line="1561" />
         <source>Don't ask again (Edit menu: Ask Before Moving a Phrase)</source>
         <translation>Não perguntar novamente (menu Editar: Perguntar antes de mover uma frase)</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="1486" />
+        <location filename="../src/waveformview.cpp" line="1625" />
         <source>Drop a WAV, AIFF or MP3 audio file here</source>
         <translation>Solte aqui um arquivo de áudio WAV, AIFF ou MP3</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2124" />
+        <location filename="../src/waveformview.cpp" line="2269" />
         <source>Lock Phrase</source>
         <translation>Travar a frase</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2124" />
+        <location filename="../src/waveformview.cpp" line="2269" />
         <source>Unlock Phrase</source>
         <translation>Destravar a frase</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2130" />
+        <location filename="../src/waveformview.cpp" line="2275" />
         <source>Lock Phrases</source>
         <translation>Travar frases</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2135" />
+        <location filename="../src/waveformview.cpp" line="2280" />
         <source>Unlock Phrases</source>
         <translation>Destravar frases</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2141" />
-        <location filename="../src/waveformview.cpp" line="2171" />
+        <location filename="../src/waveformview.cpp" line="2286" />
+        <location filename="../src/waveformview.cpp" line="2320" />
         <source>Unlock All Phrases</source>
         <translation>Destravar todas as frases</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2153" />
+        <location filename="../src/waveformview.cpp" line="2299" />
+        <source>Select This Phrase</source>
+        <translation>Selecionar esta frase</translation>
+    </message>
+    <message>
+        <location filename="../src/waveformview.cpp" line="2334" />
+        <source>Select the Phrase</source>
+        <translation>Selecionar a frase</translation>
+    </message>
+    <message>
+        <location filename="../src/waveformview.cpp" line="2302" />
         <source>Synchronize This Phrase With the Sound</source>
         <translation>Sincronizar esta frase com o som</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2157" />
+        <location filename="../src/waveformview.cpp" line="2306" />
         <source>Unlock the phrase first.</source>
         <translation>Destrave a frase primeiro.</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2166" />
+        <location filename="../src/waveformview.cpp" line="2315" />
         <source>Unlock the Phrases of the Selection</source>
         <translation>Destravar as frases da seleção</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2150" />
+        <location filename="../src/waveformview.cpp" line="2295" />
         <source>Unlock This Phrase</source>
         <translation>Destravar esta frase</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2150" />
+        <location filename="../src/waveformview.cpp" line="2295" />
         <source>Lock This Phrase</source>
         <translation>Travar esta frase</translation>
     </message>
     <message>
-        <location filename="../src/waveformview.cpp" line="2163" />
+        <location filename="../src/waveformview.cpp" line="2312" />
         <source>Lock the Phrases of the Selection</source>
         <translation>Travar as frases da seleção</translation>
     </message>

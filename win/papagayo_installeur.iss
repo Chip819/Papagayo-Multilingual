@@ -9,7 +9,7 @@
 ; current user without administrator rights (or for everyone, if chosen).
 
 #ifndef MyAppVersion
-  #define MyAppVersion "2.1"
+  #define MyAppVersion "3.1"
 #endif
 #define MyAppName "Papagayo"
 #define MyAppExe "Papagayo.exe"

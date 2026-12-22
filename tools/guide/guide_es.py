@@ -120,6 +120,7 @@ PAGES = [
             "Si In y Out coinciden con los bordes de las palabras, estirar la primera o la última palabra cambia "
             "también la selección.",
             "Un doble clic en una frase, una palabra o una boca reproduce ese fragmento y luego devuelve el cursor a su inicio."),
+    P('<b>Ctrl</b> al encoger una frase por un borde: cuando la palabra del borde está en su mínimo, empuja las palabras siguientes (los silencios se cierran y luego las palabras se encogen), hasta el mínimo de la frase; las palabras empujadas quedan enmarcadas en rojo. <b>[[View]] → [[Magnet]]</b> (tecla <b>M</b>): los bordes estirados o movidos se pegan al punto In, al punto Out y al cursor de reproducción, y los puntos In y Out a los bordes de las frases; mantenga <b>Alt</b> para arrastrar sin imán.'),
 ]),
 ("04", "Bloquear las frases", "Confirmar los cambios y proteger la sincronización terminada.", [
     P("Después de mover una frase, Papagayo pide confirmación. <b>No</b> lo devuelve todo a su sitio. Desactive la "

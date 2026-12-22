@@ -119,6 +119,7 @@ PAGES = [
             "word against it.",
             "If In and Out match the edges of the words, stretching the first or last word also changes the selection.",
             "A double-click on a phrase, a word or a mouth plays that part, then brings the cursor back to its start."),
+    P('<b>Ctrl</b> while shrinking a phrase by an edge: when the word at that edge is at its smallest, it pushes the next words (silences close, then the words shrink), down to the phrase’s smallest size; the pushed words get a red frame. <b>[[View]] → [[Magnet]]</b> (<b>M</b> key): stretched or moved edges stick to In, Out and the play cursor, and the In and Out points to the edges of the phrases; hold <b>Alt</b> to drag without it.'),
 ]),
 ("04", "Lock the phrases", "Confirm the changes and protect the finished timing.", [
     P("After a phrase is moved, Papagayo asks for confirmation. <b>No</b> puts everything back. Turn the question off "
